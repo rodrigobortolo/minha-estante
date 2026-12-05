@@ -1,0 +1,7 @@
+# Arquivos que o Git deve ignorar (não vão para o GitHub)
+*.json.bak
+minha-estante-*.json
+minha-estante-*.csv
+.DS_Store
+Thumbs.db
+.vscode/

@@ -1,0 +1,319 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Minha Estante</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bangers&family=Nunito+Sans:wght@400;600;800&display=swap" rel="stylesheet">
+
+<!--
+  =====================================================================
+  MINHA ESTANTE — catálogo de HQs, mangás, revistas e livros
+  ---------------------------------------------------------------------
+  Projeto de estudo em HTML + CSS + JavaScript puro, separado em arquivos:
+    index.html      → a estrutura da página (este arquivo)
+    css/estilo.css  → a aparência
+    js/*.js         → o comportamento, um arquivo para cada parte
+  Os dados ficam salvos no navegador (IndexedDB). Faça backup pelo menu 💾 Dados!
+  =====================================================================
+-->
+
+<link rel="stylesheet" href="css/estilo.css">
+</head>
+
+<body>
+<!-- =================== ESTRUTURA DA PÁGINA (HTML) =================== -->
+<header>
+  <h1>Minha Estante</h1>
+  <div class="acoes">
+    <button class="btn principal" id="btnNovo">+ Adicionar</button>
+    <button class="btn" id="btnSelecionar" aria-pressed="false">☑ Selecionar</button>
+    <button class="btn" id="btnCompletar" title="Procura online os dados que faltam (capa, autor, editora, ano, páginas) dos itens com ISBN. Nunca apaga o que você digitou.">🌐 Completar dados</button>
+    <!-- menu de dados: <details> abre e fecha sozinho, sem JavaScript -->
+    <details class="menu" id="menuDados">
+      <summary class="btn">💾 Dados ▾</summary>
+      <div class="menu-lista">
+        <button type="button" id="btnExportar">💾 Exportar backup <small>(.json, completo)</small></button>
+        <button type="button" id="btnExportarCSV">📊 Exportar planilha <small>(.csv, abre no Excel)</small></button>
+        <button type="button" id="btnImportar">📥 Importar backup ou planilha</button>
+        <button type="button" id="btnModeloCSV">📄 Baixar modelo de planilha</button>
+      </div>
+    </details>
+    <button class="btn" id="btnTema" title="Tema: automático / claro / escuro">🌓</button>
+    <!-- input de arquivo escondido; o botão "Importar" clica nele -->
+    <input type="file" id="arquivoImportar" accept=".json,.csv,.txt,application/json,text/csv" hidden>
+  </div>
+</header>
+
+<!-- aviso que só aparece se o navegador não deixar salvar nada -->
+<div id="faixaAviso" class="faixa" hidden>
+  ⚠️ Este navegador não permite salvar dados aqui (isso acontece na pré-visualização do Claude
+  ou em algumas janelas anônimas). Você pode testar, mas <b>nada será guardado</b>.
+  Baixe o arquivo e abra no Chrome, Edge ou Firefox.
+</div>
+
+<!-- alertas: lembrete de backup (preenchido pelo JavaScript) -->
+<div id="alertas"></div>
+
+<!-- BARRA DE FERRAMENTAS (fica presa no topo ao rolar, em telas grandes) -->
+<div class="barra-ferramentas">
+<!-- contadores por tipo (preenchidos pelo JavaScript) -->
+<section class="contadores" id="contadores"></section>
+
+<section class="filtros">
+  <!-- abas: ver itens soltos ou agrupados por série -->
+  <div class="abas" role="tablist" aria-label="Modo de visualização">
+    <button class="aba ativa" data-visao="itens" role="tab">Grade</button>
+    <button class="aba" data-visao="tabela" role="tab">Tabela</button>
+    <button class="aba" data-visao="series" role="tab">Séries</button>
+    <button class="aba" data-visao="faltantes" role="tab">Faltantes</button>
+    <button class="aba" data-visao="stats" role="tab">Estatísticas</button>
+  </div>
+  <input type="search" id="busca" placeholder="Buscar por título, série, autor, editora… (atalho: /)" aria-label="Buscar">
+  <label class="opcao" title="Mostra cada coleção como um card só, com a capa do volume 1">
+    <input type="checkbox" id="agrupar" checked> Agrupar coleções
+  </label>
+  <select id="filtroStatus" aria-label="Filtrar por status">
+    <option value="">Status</option>
+    <option value="tenho">Tenho</option>
+    <option value="lendo">Lendo</option>
+    <option value="lido">Lido</option>
+    <option value="desejo">Lista de desejos</option>
+    <option value="favoritos">♥ Favoritos</option>
+    <option value="lidosemdata">✅ Lidos sem data</option>
+  </select>
+  <!-- opções preenchidas pelo JavaScript com os valores que existem na estante -->
+  <select id="filtroGenero" aria-label="Filtrar por gênero"><option value="">Gêneros</option></select>
+  <select id="filtroEditora" aria-label="Filtrar por editora"><option value="">Editoras</option></select>
+  <select id="filtroTag" aria-label="Filtrar por tag"><option value="">Tags</option></select>
+  <select id="ordem" aria-label="Ordenar">
+    <option value="recentes">Mais recentes</option>
+    <option value="titulo">Título (A–Z)</option>
+    <option value="serie">Série e volume</option>
+    <option value="ano">Ano</option>
+    <option value="nota">Nota</option>
+    <option value="preco">Preço</option>
+    <option value="leitura">Data de leitura</option>
+  </select>
+</section>
+
+<!-- aparece quando você abre uma série: "Série: One Piece ✕" -->
+<div id="chipSerie" class="chip-linha" hidden></div>
+</div><!-- fim .barra-ferramentas -->
+
+<main>
+  <div class="grade" id="grade"></div>
+</main>
+
+<!-- Formulário de cadastro/edição. <dialog> é uma janela nativa do HTML. -->
+<dialog id="janela">
+  <form id="formulario" method="dialog">
+    <h2 id="tituloJanela">Novo item</h2>
+    <!-- .rolagem: só esta parte rola; título e botões ficam sempre visíveis -->
+    <div class="rolagem">
+    <!-- BUSCA ONLINE: ISBN (BrasilAPI) ou título (Google Books, em português) -->
+    <div class="busca-online">
+      <label for="termoOnline">Buscar online <small>(ISBN ou título)</small></label>
+      <div class="busca-linha">
+        <input id="termoOnline" type="search" placeholder="Ex.: 9788545702870 ou Turma da Mônica Jovem">
+        <button type="button" class="btn" id="btnBuscarOnline">Buscar</button>
+      </div>
+      <div id="resultadosOnline" class="resultados" aria-live="polite"></div>
+      <!-- legenda que aparece quando há campos vindos da busca online -->
+      <p id="legendaOrigem" class="legenda-origem" hidden></p>
+    </div>
+    <div class="form">
+      <label>Tipo
+        <select name="tipo" required>
+          <option value="hq">HQ</option>
+          <option value="manga">Mangá</option>
+          <option value="revista">Revista</option>
+          <option value="livro">Livro</option>
+        </select>
+      </label>
+      <label>Status
+        <select name="status">
+          <option value="tenho">Tenho</option>
+          <option value="lendo">Lendo</option>
+          <option value="lido">Lido</option>
+          <option value="desejo">Lista de desejos</option>
+        </select>
+      </label>
+      <label>Nota
+        <select name="nota">
+          <option value="0">Sem nota</option>
+          <option value="1">★</option>
+          <option value="2">★★</option>
+          <option value="3">★★★</option>
+          <option value="4">★★★★</option>
+          <option value="5">★★★★★</option>
+        </select>
+      </label>
+
+      <label class="dupla">Título *
+        <input name="titulo" required placeholder="Ex.: One Piece">
+      </label>
+      <label>ISBN
+        <input name="isbn" inputmode="numeric" placeholder="Ex.: 9788545700000">
+      </label>
+
+      <label>Série / coleção
+        <input name="serie" placeholder="Ex.: One Piece">
+      </label>
+      <label>Volume / número
+        <input name="volume" type="number" min="0" step="1" placeholder="Ex.: 12">
+      </label>
+      <label>Total da série
+        <input name="totalSerie" type="number" min="1" step="1" placeholder="Ex.: 105">
+      </label>
+
+      <label>Autor(es)
+        <input name="autor" placeholder="Ex.: Eiichiro Oda">
+      </label>
+      <label>Editora
+        <input name="editora" placeholder="Ex.: Panini">
+      </label>
+      <label>Ano
+        <input name="ano" type="number" min="1800" max="2100" placeholder="Ex.: 2012">
+      </label>
+
+      <label>Páginas
+        <input name="paginas" type="number" min="1" placeholder="Ex.: 208">
+      </label>
+      <label>Preço pago (R$)
+        <input name="preco" type="number" min="0" step="0.01" inputmode="decimal" placeholder="Ex.: 34,90">
+      </label>
+      <label><span>Lido em <small>(opcional)</small></span>
+        <input name="dataLeitura" type="date">
+      </label>
+
+      <label><span>Gêneros <small>(vírgula separa)</small></span>
+        <input name="generos" placeholder="Ex.: Ficção científica, Drama" autocomplete="off">
+      </label>
+      <label><span>Tags <small>(vírgula separa)</small></span>
+        <input name="tags" placeholder="Ex.: presente, edição de luxo" autocomplete="off">
+        <span class="sugestoes" id="sugestoesTags"></span>
+      </label>
+      <label class="marcar">
+        <input name="favorito" type="checkbox"> ♥ Favorito
+      </label>
+
+      <div class="campo-capa">
+        <label>Capa (imagem)
+          <input name="capa" type="file" accept="image/*">
+        </label>
+        <div class="previa" id="previa"></div>
+      </div>
+      <label class="dupla">Observações
+        <textarea name="obs" rows="2" placeholder="Ex.: edição especial, estado de conservação…"></textarea>
+      </label>
+    </div>
+    </div><!-- fim .rolagem -->
+    <!-- aviso de item repetido (aparece só quando necessário) -->
+    <div id="avisoDuplicado" class="duplicado" hidden></div>
+    <div class="rodape-form">
+      <button type="button" class="btn" id="btnCancelar">Cancelar</button>
+      <button type="submit" class="btn principal">Salvar</button>
+    </div>
+  </form>
+</dialog>
+
+<!-- BARRA DE SELEÇÃO: aparece no modo "Selecionar" -->
+<div id="barraLote" class="barra-lote" hidden>
+  <b id="contaSel">0 selecionados</b>
+  <button type="button" class="link" data-lote="todos">Selecionar todos visíveis</button>
+  <button type="button" class="link" data-lote="nenhum">Limpar</button>
+  <span class="espaco"></span>
+  <button type="button" class="btn" data-lote="editar">✏️ Editar em lote</button>
+  <button type="button" class="btn" data-lote="completar">🌐 Completar dados</button>
+  <button type="button" class="btn" data-lote="excluir">🗑 Excluir</button>
+  <button type="button" class="btn principal" data-lote="sair">Concluir</button>
+</div>
+
+<!-- EDIÇÃO EM LOTE: só os campos preenchidos são aplicados -->
+<dialog id="lote">
+  <form id="formLote" method="dialog">
+    <h2 id="tituloLote">Editar em lote</h2>
+    <div class="rolagem">
+      <div class="form">
+        <p class="legenda-origem cheio">Só os campos que você preencher serão alterados. Os outros ficam como estão.</p>
+        <label>Tipo
+          <select name="tipo"><option value="">— não mudar —</option>
+            <option value="hq">HQ</option><option value="manga">Mangá</option>
+            <option value="revista">Revista</option><option value="livro">Livro</option></select>
+        </label>
+        <label>Status
+          <select name="status"><option value="">— não mudar —</option>
+            <option value="tenho">Tenho</option><option value="lendo">Lendo</option>
+            <option value="lido">Lido</option><option value="desejo">Lista de desejos</option></select>
+        </label>
+        <label>Favorito
+          <select name="favorito"><option value="">— não mudar —</option>
+            <option value="sim">♥ Marcar</option><option value="nao">Desmarcar</option></select>
+        </label>
+        <label>Série / coleção
+          <input name="serie" placeholder="Ex.: Viagens Extraordinárias">
+        </label>
+        <label>Total da série
+          <input name="totalSerie" type="number" min="1" placeholder="Ex.: 54">
+        </label>
+        <label>Editora
+          <input name="editora" placeholder="Ex.: Principis">
+        </label>
+        <label class="dupla">Autor(es)
+          <input name="autor" placeholder="Ex.: Júlio Verne">
+        </label>
+        <label>Ano
+          <input name="ano" type="number" min="1800" max="2100" placeholder="Ex.: 2019">
+        </label>
+        <label class="dupla"><span>Adicionar tags <small>(separe por vírgula)</small></span>
+          <input name="tagsMais" placeholder="Ex.: clássico, ficção científica">
+        </label>
+        <label>Remover tags
+          <input name="tagsMenos" placeholder="Ex.: presente">
+        </label>
+        <label class="marcar cheio">
+          <input name="detectar" type="checkbox"> Descobrir série e volume pelo título
+          <small>(ex.: "Mais forte que a espada 2" → série "Mais forte que a espada", volume 2)</small>
+        </label>
+      </div>
+    </div>
+    <div class="rodape-form">
+      <button type="button" class="btn" id="cancelarLote">Cancelar</button>
+      <button type="submit" class="btn principal" id="aplicarLote">Aplicar</button>
+    </div>
+  </form>
+</dialog>
+
+<!-- PAINEL DA COLEÇÃO: informações da obra e todos os volumes -->
+<dialog id="colecao" class="ficha colecao" aria-labelledby="colTitulo">
+  <div id="colecaoConteudo"></div>
+</dialog>
+
+<!-- FICHA: janela com todas as informações do item (abre ao clicar no card) -->
+<dialog id="ficha" class="ficha" aria-labelledby="fichaTitulo">
+  <div id="fichaConteudo"></div>
+</dialog>
+
+<div id="aviso" role="status"></div>
+
+<!-- =================== COMPORTAMENTO (JavaScript) ===================
+     Cada arquivo cuida de uma parte. A ORDEM IMPORTA: um arquivo pode usar
+     o que foi criado nos anteriores. "defer" = roda depois que o HTML carregar. -->
+<script src="js/01-banco.js" defer></script>
+<script src="js/02-estado.js" defer></script>
+<script src="js/03-grade.js" defer></script>
+<script src="js/04-colecao-faltantes.js" defer></script>
+<script src="js/05-filtros-alertas.js" defer></script>
+<script src="js/06-tabela-estatisticas.js" defer></script>
+<script src="js/07-series-ficha.js" defer></script>
+<script src="js/08-formulario.js" defer></script>
+<script src="js/09-cliques.js" defer></script>
+<script src="js/10-backup-planilha.js" defer></script>
+<script src="js/11-tema-atalhos.js" defer></script>
+<script src="js/12-busca-online.js" defer></script>
+<script src="js/13-lote.js" defer></script>
+<script src="js/14-inicio.js" defer></script>
+</body>
+</html>
