@@ -28,6 +28,7 @@
   <h1>Minha Estante</h1>
   <div class="acoes">
     <button class="btn principal" id="btnNovo">+ Adicionar</button>
+    <button class="btn" id="btnEscanear" title="Cadastrar lendo o código de barras com a câmera">📷 Escanear</button>
     <button class="btn" id="btnSelecionar" aria-pressed="false">☑ Selecionar</button>
     <button class="btn" id="btnCompletar" title="Procura online os dados que faltam (capa, autor, editora, ano, páginas) dos itens com ISBN. Nunca apaga o que você digitou.">🌐 Completar dados</button>
     <!-- menu de dados: <details> abre e fecha sozinho, sem JavaScript -->
@@ -117,6 +118,7 @@
       <label for="termoOnline">Buscar online <small>(ISBN ou título)</small></label>
       <div class="busca-linha">
         <input id="termoOnline" type="search" placeholder="Ex.: 9788545702870 ou Turma da Mônica Jovem">
+        <button type="button" class="btn" id="btnScanner" title="Ler o código de barras com a câmera" aria-label="Ler código de barras">📷</button>
         <button type="button" class="btn" id="btnBuscarOnline">Buscar</button>
       </div>
       <div id="resultadosOnline" class="resultados" aria-live="polite"></div>
@@ -296,6 +298,20 @@
   <div id="fichaConteudo"></div>
 </dialog>
 
+<!-- LEITOR DE CÓDIGO DE BARRAS: mostra a câmera e procura o ISBN -->
+<dialog id="scanner" class="scanner" aria-labelledby="scannerTitulo">
+  <h2 id="scannerTitulo">📷 Ler código de barras</h2>
+  <div class="scanner-video">
+    <video id="scannerVideo" playsinline muted autoplay></video>
+    <div class="mira" aria-hidden="true"></div>
+  </div>
+  <p id="scannerStatus" class="scanner-status" aria-live="polite">Abrindo a câmera…</p>
+  <div class="rodape-form">
+    <select id="scannerCamera" aria-label="Escolher câmera" hidden></select>
+    <button type="button" class="btn" id="scannerFechar">Cancelar</button>
+  </div>
+</dialog>
+
 <div id="aviso" role="status"></div>
 
 <!-- =================== COMPORTAMENTO (JavaScript) ===================
@@ -315,5 +331,6 @@
 <script src="js/12-busca-online.js" defer></script>
 <script src="js/13-lote.js" defer></script>
 <script src="js/14-inicio.js" defer></script>
+<script src="js/15-camera.js" defer></script>
 </body>
 </html>

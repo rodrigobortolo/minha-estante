@@ -19,6 +19,7 @@ Para levar a coleção de um lugar para outro, use **💾 Dados → Exportar bac
 - Visões: Grade, Tabela, Séries, Faltantes e Estatísticas
 - Filtros por tipo, status, gênero, editora, tags, autor e mês de leitura
 - Ações em lote, completar dados online, desfazer
+- Leitura do código de barras (ISBN) com a câmera do celular ou do PC
 - Backup (.json) e planilha (.csv), tema claro/escuro e atalhos de teclado (aperte `?`)
 
 ## Estrutura
@@ -40,6 +41,8 @@ js/11-tema-atalhos.js         tema e atalhos de teclado
 js/12-busca-online.js         busca online, gêneros e capas
 js/13-lote.js                 seleção, edição em lote e completar dados
 js/14-inicio.js               início: escolhe o banco e carrega os dados
+js/15-camera.js               leitor de código de barras (câmera)
+js/vendor/                    biblioteca ZXing (lê códigos de barras), licença Apache 2.0
 ```
 
 Os arquivos de `js/` são carregados **em ordem** (veja o fim do `index.html`):

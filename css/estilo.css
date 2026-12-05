@@ -605,3 +605,23 @@ tr.selecionado td:nth-child(2) b::before { content: "✓ "; color: var(--manga);
 .duplicado .btn { min-height: 36px; padding: 4px 12px; font-size: 14px; }
 .duplicado.piscar { animation: piscar .6s 2; }
 @keyframes piscar { 50% { background: #ffd23f; } }
+
+/* ---------- 23. LEITOR DE CÓDIGO DE BARRAS ---------- */
+.scanner { width: min(560px, calc(100% - 24px)); }
+.scanner-video { position: relative; background: #000; aspect-ratio: 4 / 3; overflow: hidden; }
+.scanner-video video { width: 100%; height: 100%; object-fit: cover; display: block; }
+/* a "mira": um retângulo com uma linha vermelha passando, como nos caixas de loja */
+.mira {
+  position: absolute; left: 12%; right: 12%; top: 32%; bottom: 32%;
+  border: 3px solid rgb(255 255 255 / .9); border-radius: 12px; box-shadow: 0 0 0 999px rgb(0 0 0 / .35);
+}
+.mira::after {
+  content: ""; position: absolute; left: 6%; right: 6%; top: 50%; height: 2px; background: var(--hq);
+  box-shadow: 0 0 8px var(--hq); animation: varrer 1.6s ease-in-out infinite alternate;
+}
+@keyframes varrer { from { transform: translateY(-28px); } to { transform: translateY(28px); } }
+.scanner.lido .mira { border-color: #5ee0c8; }
+.scanner-status { margin: 0; padding: 12px 20px; font-weight: 700; min-height: 48px; }
+.scanner .rodape-form { justify-content: space-between; }
+.scanner select { min-height: 40px; padding: 6px 10px; border: 2px solid var(--borda); border-radius: 8px; background: var(--papel); }
+#btnScanner { min-height: 40px; padding: 4px 12px; font-size: 18px; }
