@@ -41,6 +41,7 @@
         <button type="button" id="btnModeloCSV">📄 Baixar modelo de planilha</button>
       </div>
     </details>
+    <button class="btn" id="btnConta" hidden title="Conta e sincronização na nuvem">☁️ Entrar</button>
     <button class="btn" id="btnTema" title="Tema: automático / claro / escuro">🌓</button>
     <!-- input de arquivo escondido; o botão "Importar" clica nele -->
     <input type="file" id="arquivoImportar" accept=".json,.csv,.txt,application/json,text/csv" hidden>
@@ -312,11 +313,18 @@
   </div>
 </dialog>
 
+<!-- CONTA NA NUVEM: entrar, criar conta, sincronizar, sair -->
+<dialog id="conta" class="conta" aria-labelledby="contaTitulo">
+  <h2 id="contaTitulo">☁️ Minha conta</h2>
+  <div id="contaConteudo"></div>
+</dialog>
+
 <div id="aviso" role="status"></div>
 
 <!-- =================== COMPORTAMENTO (JavaScript) ===================
      Cada arquivo cuida de uma parte. A ORDEM IMPORTA: um arquivo pode usar
      o que foi criado nos anteriores. "defer" = roda depois que o HTML carregar. -->
+<script src="js/00-config.js" defer></script>
 <script src="js/01-banco.js" defer></script>
 <script src="js/02-estado.js" defer></script>
 <script src="js/03-grade.js" defer></script>
@@ -332,5 +340,6 @@
 <script src="js/13-lote.js" defer></script>
 <script src="js/14-inicio.js" defer></script>
 <script src="js/15-camera.js" defer></script>
+<script src="js/16-nuvem.js" defer></script>
 </body>
 </html>

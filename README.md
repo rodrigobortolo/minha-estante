@@ -8,8 +8,18 @@ Projeto de estudo.
 - **No computador:** dê dois cliques em `index.html`.
 - **Na internet:** publicado pelo GitHub Pages (veja abaixo).
 
-Os dados ficam salvos **no navegador** (IndexedDB). Cada navegador e cada endereço têm a sua própria estante.
-Para levar a coleção de um lugar para outro, use **💾 Dados → Exportar backup** e depois **Importar**.
+Sem login, os dados ficam salvos **no navegador** (IndexedDB): cada navegador tem a sua estante.
+Com a **nuvem (Supabase)** configurada, o botão **☁️ Entrar** deixa a mesma estante em todos os aparelhos.
+
+## Nuvem (Supabase)
+
+1. Crie um projeto grátis em supabase.com.
+2. **SQL Editor** → cole o conteúdo de `supabase/estrutura.sql` → **Run** (cria a tabela e as regras de segurança).
+3. **Authentication → URL Configuration**: em *Site URL*, coloque o endereço do site publicado.
+4. Copie a *Project URL* e a *Publishable key* (botão **Connect** ou **Settings → API Keys**) para `js/00-config.js`.
+
+A publishable key pode ficar no site: quem protege os dados são as regras RLS (cada conta só vê os próprios itens).
+Nunca coloque a *secret key* no site.
 
 ## Funções
 
@@ -27,6 +37,7 @@ Para levar a coleção de um lugar para outro, use **💾 Dados → Exportar bac
 ```
 index.html                    estrutura da página
 css/estilo.css                aparência
+js/00-config.js               endereço e chave pública da nuvem (Supabase)
 js/01-banco.js                banco de dados (IndexedDB, localStorage ou memória)
 js/02-estado.js               estado da tela, utilidades e avisos
 js/03-grade.js                grade de cards e coleções
@@ -42,7 +53,9 @@ js/12-busca-online.js         busca online, gêneros e capas
 js/13-lote.js                 seleção, edição em lote e completar dados
 js/14-inicio.js               início: escolhe o banco e carrega os dados
 js/15-camera.js               leitor de código de barras (câmera)
-js/vendor/                    biblioteca ZXing (lê códigos de barras), licença Apache 2.0
+js/16-nuvem.js                login e sincronização com o Supabase
+supabase/estrutura.sql        tabela e regras de segurança do banco na nuvem
+js/vendor/                    bibliotecas: ZXing (códigos de barras) e supabase-js (nuvem)
 ```
 
 Os arquivos de `js/` são carregados **em ordem** (veja o fim do `index.html`):

@@ -12,4 +12,5 @@ async function iniciar() {
   }
   await recarregar();
 }
-iniciar();
+// guardamos a "promessa" do início: a nuvem (16-nuvem.js) espera por ela
+const inicioPronto = iniciar();

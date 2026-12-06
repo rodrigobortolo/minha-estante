@@ -40,7 +40,7 @@ function desenharAlertas() {
   const ultimo = Number(lerPref("ultimo-backup")) || 0;
   const adiadoAte = Number(lerPref("adiar-backup")) || 0;
   const dias = ultimo ? diasDesde(ultimo) : null;
-  if (itens.length > 0 && bd !== bancoMemoria && Date.now() > adiadoAte && (dias === null || dias >= 7)) {
+  if (itens.length > 0 && bd !== bancoMemoria && bd.nome !== "nuvem" && Date.now() > adiadoAte && (dias === null || dias >= 7)) {
     alertas.push(`
       <div class="alerta">
         <span>💾 ${dias === null
