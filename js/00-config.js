@@ -11,6 +11,6 @@
    Deixando vazio, o site funciona só neste aparelho, como antes.
 ------------------------------------------------------------------ */
 const NUVEM_CONFIG = {
-  url: "",
-  chave: "",
+  url: "https://wpvlpqpgunvupqfdkhbe.supabase.co",
+  chave: "sb_publishable_ehZ0Rdk1YyMZx1DpI58_Mw_EbpbGml8",
 };
