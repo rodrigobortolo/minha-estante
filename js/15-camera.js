@@ -11,6 +11,8 @@
 let fluxoCamera = null;      // o "stream" da câmera aberta
 let pararLeitura = null;     // função que para a leitura em andamento
 let ultimoLido = "";         // para confirmar: o mesmo código lido 2 vezes
+let jaProcessados = new Set();   // modo "vários": códigos já tratados nesta sessão
+let adicionados = [];            // modo "vários": o que entrou na estante
 
 const statusScanner = (texto) => { $("scannerStatus").textContent = texto; };
 
@@ -44,6 +46,10 @@ function analisarCodigo(codigo) {
       : `Li ${codigo}, mas não é ISBN de livro. Procure o código que começa com 978 ou 979.`);
     return false;
   }
+  if (jaProcessados.has(codigo)) {
+    statusScanner(`Esse (${codigo}) já foi lido. Aponte para o próximo livro.`);
+    return false;
+  }
   if (codigo !== ultimoLido) {           // primeira leitura: espera confirmar
     ultimoLido = codigo;
     statusScanner(`Lendo ${codigo}… segure firme.`);
@@ -59,20 +65,37 @@ async function abrirScanner(cameraId = "") {
   }
   ultimoLido = "";
   $("scanner").classList.remove("lido");
-  if (!$("scanner").open) $("scanner").showModal();
+  // "escanear vários" só aparece quando o leitor NÃO foi aberto de dentro do formulário
+  $("opcaoVarios").hidden = $("janela").open;
+  if ($("janela").open) $("modoVarios").checked = false;
+  if (!$("scanner").open) { adicionados = []; $("scannerLista").innerHTML = ""; $("scanner").showModal(); }
   statusScanner("Abrindo a câmera… (se o navegador perguntar, clique em Permitir)");
   try {
-    const isbn = await lerISBN($("scannerVideo"), cameraId);
-    if (!isbn) return;                    // cancelado
-    $("scanner").classList.add("lido");
-    statusScanner(`✅ ISBN ${isbn}`);
-    navigator.vibrate?.(120);             // vibra no celular, se puder
-    setTimeout(() => {
-      fecharScanner();
-      if (!$("janela").open) abrirFormulario(null);
-      $("termoOnline").value = isbn;
-      buscarOnlineComBotao();
-    }, 400);
+    const video = $("scannerVideo");
+    await abrirCamera(video, cameraId);
+    // laço: no modo "vários", continua lendo até você fechar
+    while ($("scanner").open) {
+      const isbn = await procurarISBN(video);
+      if (!isbn) return;                  // cancelado
+      navigator.vibrate?.(120);           // vibra no celular, se puder
+      if ($("modoVarios").checked) {
+        jaProcessados.add(isbn);
+        await adicionarRapido(isbn);
+        ultimoLido = "";
+        await new Promise(r => setTimeout(r, 900));   // pausa para trocar de livro
+        continue;
+      }
+      // modo normal: fecha e preenche o formulário
+      $("scanner").classList.add("lido");
+      statusScanner(`✅ ISBN ${isbn}`);
+      setTimeout(() => {
+        fecharScanner();
+        if (!$("janela").open) abrirFormulario(null);
+        $("termoOnline").value = isbn;
+        buscarOnlineComBotao();
+      }, 400);
+      return;
+    }
   } catch (erro) {
     const negou = erro && (erro.name === "NotAllowedError" || erro.name === "SecurityError");
     statusScanner(negou
@@ -82,17 +105,22 @@ async function abrirScanner(cameraId = "") {
   }
 }
 
-// Abre a câmera e fica procurando um ISBN. Devolve o ISBN (ou null se cancelar).
-async function lerISBN(video, cameraId = "") {
+// Liga a câmera e mostra a imagem no <video>
+async function abrirCamera(video, cameraId = "") {
   const pedido = { audio: false, video: cameraId
     ? { deviceId: { exact: cameraId } }
     : { facingMode: { ideal: "environment" }, width: { ideal: 1280 }, height: { ideal: 720 } } };   // câmera de trás
-
   fluxoCamera = await navigator.mediaDevices.getUserMedia(pedido);
   video.srcObject = fluxoCamera;
   await video.play();
   await listarCameras();
-  statusScanner("Aponte para o código de barras atrás do livro (o que começa com 978).");
+}
+
+// Fica procurando um ISBN na imagem da câmera. Devolve o ISBN (ou null se cancelar).
+async function procurarISBN(video) {
+  statusScanner(adicionados.length || $("modoVarios").checked
+    ? "Aponte para o próximo código de barras…"
+    : "Aponte para o código de barras atrás do livro (o que começa com 978).");
 
   return new Promise(async (resolve, reject) => {
     let ativo = true;
@@ -164,8 +192,56 @@ function fecharScanner() {
   if ($("scanner").open) $("scanner").close();
 }
 
+/* ---- Modo "escanear vários": busca e já salva cada livro ---- */
+function registrarLeitura(texto, tipo, isbn = "") {
+  const li = document.createElement("li");
+  li.className = tipo;
+  li.textContent = texto;
+  if (isbn) {
+    const b = document.createElement("button");
+    b.type = "button"; b.className = "link"; b.textContent = "adicionar à mão";
+    b.dataset.isbnManual = isbn;
+    li.append(" ", b);
+  }
+  $("scannerLista").prepend(li);
+  statusScanner(texto);
+}
+
+async function adicionarRapido(isbn) {
+  const jaTinha = acharDuplicado(null, "", 0, isbn);
+  if (jaTinha) return registrarLeitura(`↩️ Já estava na estante: ${jaTinha.titulo}`, "repetido");
+  statusScanner(`🔎 Buscando ${isbn}…`);
+  let r = null;
+  try { [r] = await buscarPorISBN(isbn); } catch {}
+  if (!r) return registrarLeitura(`❓ ${isbn}: não achei online`, "falhou", isbn);
+  const item = itemDoResultado(r);
+  const repetido = acharDuplicado(null, item.titulo, item.volume, "");
+  if (repetido) return registrarLeitura(`↩️ Já estava na estante: ${repetido.titulo}`, "repetido");
+  await bd.salvar(item);
+  await recarregar();
+  adicionados.push(item.id);
+  $("scannerTitulo").textContent = `📷 ${adicionados.length} adicionado${adicionados.length > 1 ? "s" : ""}`;
+  registrarLeitura(`✅ ${item.titulo}${item.serie && item.volume ? ` (vol. ${item.volume})` : ""}`, "ok");
+}
+
+// "adicionar à mão": fecha o leitor e abre o formulário com o ISBN
+$("scannerLista").addEventListener("click", (e) => {
+  const isbn = e.target.dataset.isbnManual;
+  if (!isbn) return;
+  fecharScanner();
+  abrirFormulario(null);
+  form.elements.isbn.value = isbn;
+});
+
 $("scannerFechar").addEventListener("click", fecharScanner);
-$("scanner").addEventListener("close", desligarCamera);      // Esc também desliga a câmera
+// ao fechar (Cancelar, Esc…): desliga a câmera e mostra o resumo do modo "vários"
+$("scanner").addEventListener("close", () => {
+  desligarCamera();
+  if (adicionados.length) avisar(`📷 ${adicionados.length} ${adicionados.length === 1 ? "item adicionado" : "itens adicionados"} pela câmera.`);
+  $("scannerTitulo").textContent = "📷 Ler código de barras";
+  adicionados = [];
+  jaProcessados = new Set();
+});
 // trocou de câmera: desliga a atual e abre a escolhida
 $("scannerCamera").addEventListener("change", (e) => {
   desligarCamera();
@@ -173,4 +249,4 @@ $("scannerCamera").addEventListener("change", (e) => {
 });
 
 $("btnScanner").addEventListener("click", () => abrirScanner());
-$("btnEscanear").addEventListener("click", () => { abrirFormulario(null); abrirScanner(); });
+$("btnEscanear").addEventListener("click", () => abrirScanner());

@@ -635,3 +635,13 @@ tr.selecionado td:nth-child(2) b::before { content: "✓ "; color: var(--manga);
 .conta-botoes { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 4px; }
 .conta .link { background: none; border: 0; color: var(--manga); font-weight: 700; text-decoration: underline; cursor: pointer; min-height: 40px; }
 .conta-msg { padding: 10px 12px; border-radius: 8px; background: color-mix(in srgb, var(--destaque) 30%, var(--papel)); font-weight: 600; }
+.scanner-lista { list-style: none; margin: 0; padding: 0 20px; max-height: 150px; overflow-y: auto; display: grid; gap: 4px; font-size: 14px; }
+.scanner-lista:empty { display: none; }
+.scanner-lista li { padding: 4px 8px; border-radius: 6px; background: var(--fundo); }
+.scanner-lista li.ok { border-left: 4px solid var(--revista); }
+.scanner-lista li.repetido { border-left: 4px solid #9aa3ad; color: var(--suave); }
+.scanner-lista li.falhou { border-left: 4px solid var(--hq); }
+.scanner-lista .link { background: none; border: 0; color: var(--manga); text-decoration: underline; cursor: pointer; font-weight: 700; }
+.scanner .rodape-form { flex-wrap: wrap; gap: 8px; }
+.col-edicao { padding: 10px 12px; border-radius: 10px; background: color-mix(in srgb, var(--destaque) 20%, var(--papel)); }
+.col-edicao input, .col-edicao select { width: auto; min-width: 200px; min-height: 40px; padding: 6px 8px; font-size: 16px; border: 2px solid var(--borda); border-radius: 8px; background: var(--papel); }

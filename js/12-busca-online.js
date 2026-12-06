@@ -312,6 +312,26 @@ function preencher(r) {
   checarDuplicado();
 }
 
+// Monta um item pronto a partir de um resultado da busca (usado no "escanear vários")
+function itemDoResultado(r, status = "tenho") {
+  const item = { id: novoId(), status, nota: 0, tags: [], generos: [], favorito: false, capa: "", criadoEm: Date.now() };
+  const origem = {}, fontesCampo = {};
+  const por = (campo, valor, de = campo) => {
+    if (vazio(valor)) return;
+    item[campo] = valor;
+    origem[campo] = "online";
+    fontesCampo[campo] = (r.fontes && r.fontes[de]) || r.fonte;
+  };
+  const vol = separarVolume(r.titulo);
+  por("titulo", r.titulo);
+  por("tipo", adivinharTipo(r), "titulo");
+  if (vol) { por("serie", vol.serie, "titulo"); por("volume", vol.volume, "titulo"); }
+  for (const c of ["autor", "editora", "ano", "paginas", "capa", "generos"]) por(c, r[c]);
+  por("isbn", r.isbn, "titulo");
+  por("obs", (r.sinopse || "").slice(0, 600), "sinopse");
+  return { ...item, origem, fontesCampo, fonteDados: r.fonte };
+}
+
 function mostrarResultados(lista) {
   resultadosAtuais = lista;
   $("resultadosOnline").innerHTML = lista.map((r, n) => `

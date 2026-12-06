@@ -4,6 +4,13 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Minha Estante</title>
+<!-- App instalável (PWA): nome, ícones e cor do app -->
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#ffd23f">
+<link rel="icon" href="icones/favicon-32.png" sizes="32x32">
+<link rel="apple-touch-icon" href="icones/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Estante">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Bangers&family=Nunito+Sans:wght@400;600;800&display=swap" rel="stylesheet">
 
@@ -41,6 +48,7 @@
         <button type="button" id="btnModeloCSV">📄 Baixar modelo de planilha</button>
       </div>
     </details>
+    <button class="btn" id="btnInstalar" hidden title="Instalar a Minha Estante como app">📲 Instalar</button>
     <button class="btn" id="btnConta" hidden title="Conta e sincronização na nuvem">☁️ Entrar</button>
     <button class="btn" id="btnTema" title="Tema: automático / claro / escuro">🌓</button>
     <!-- input de arquivo escondido; o botão "Importar" clica nele -->
@@ -307,9 +315,12 @@
     <div class="mira" aria-hidden="true"></div>
   </div>
   <p id="scannerStatus" class="scanner-status" aria-live="polite">Abrindo a câmera…</p>
+  <ul id="scannerLista" class="scanner-lista" aria-label="Lidos nesta sessão"></ul>
   <div class="rodape-form">
+    <label class="opcao" id="opcaoVarios" title="Cada livro lido já entra na estante, sem abrir o formulário">
+      <input type="checkbox" id="modoVarios"> Escanear vários seguidos</label>
     <select id="scannerCamera" aria-label="Escolher câmera" hidden></select>
-    <button type="button" class="btn" id="scannerFechar">Cancelar</button>
+    <button type="button" class="btn" id="scannerFechar">Concluir</button>
   </div>
 </dialog>
 
@@ -341,5 +352,6 @@
 <script src="js/14-inicio.js" defer></script>
 <script src="js/15-camera.js" defer></script>
 <script src="js/16-nuvem.js" defer></script>
+<script src="js/17-app.js" defer></script>
 </body>
 </html>

@@ -17,6 +17,7 @@ function cardVolume(i) {
 }
 
 function abrirColecao(chave, manterRolagem = false) {
+  if (chave !== colecaoAtual && !manterRolagem) modoColecao = "";
   const s = calcularSeries().find(x => x.chave === chave);
   if (!s) { if ($("colecao").open) $("colecao").close(); return; }
   colecaoAtual = chave;
@@ -81,7 +82,10 @@ function abrirColecao(chave, manterRolagem = false) {
           <input id="colTotal" type="number" min="1" value="${s.total || ""}" aria-label="Total de volumes"></label>
         <button type="button" class="btn principal" data-col-acao="proximo">+ Adicionar volume ${proximo}</button>
         <button type="button" class="btn" data-col-acao="grade">Ver na grade</button>
+        <button type="button" class="btn" data-col-acao="renomear">✏️ Renomear</button>
+        <button type="button" class="btn" data-col-acao="juntar">🔗 Juntar com…</button>
       </div>
+      ${blocoEdicaoColecao(s)}
       <h3>Volumes</h3>
       <div class="vol-grade">${blocos.join("")}</div>
     </div>
@@ -96,6 +100,70 @@ function abrirColecao(chave, manterRolagem = false) {
   painel.scrollTop = manterRolagem ? rolagem : 0;
 }
 
+/* ---- Renomear e juntar coleções ----
+   Uma coleção é só o campo "Série" igual em vários itens. Então:
+   • renomear = trocar a série de todos os itens dela;
+   • juntar   = trocar a série dos itens de uma pela série da outra. */
+let modoColecao = "";      // "", "renomear" ou "juntar"
+
+// Nome "base" para comparar coleções: sem acentos, pontuação e palavras comuns.
+// "Conan, o Bárbaro: livro" e "Conan: o bárbaro livro" → "conanbarbaro"
+const PALAVRAS_IGNORAR = new Set(["o", "a", "os", "as", "de", "da", "do", "das", "dos", "e", "the",
+  "livro", "livros", "vol", "volume", "volumes", "edicao", "ed", "colecao", "serie", "tomo"]);
+function nomeBase(nome) {
+  return (nome || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase()
+    .split(/[^a-z0-9]+/).filter(p => p && !PALAVRAS_IGNORAR.has(p)).join("");
+}
+function parecidas(a, b) {
+  const x = nomeBase(a.nome), y = nomeBase(b.nome);
+  return x && y && (x === y || (Math.min(x.length, y.length) >= 5 && (x.startsWith(y) || y.startsWith(x))));
+}
+
+function blocoEdicaoColecao(s) {
+  if (modoColecao === "renomear") return `
+    <div class="col-controles col-edicao">
+      <label>Novo nome: <input id="colNovoNome" value="${escapar(s.nome)}" aria-label="Novo nome da coleção"></label>
+      <button type="button" class="btn principal" data-col-acao="salvarNome">Salvar</button>
+      <button type="button" class="btn" data-col-acao="cancelarEdicao">Cancelar</button>
+      <span class="dica" style="margin:0">Muda a série dos ${s.itens.length} itens desta coleção.</span>
+    </div>`;
+  if (modoColecao === "juntar") {
+    const outras = calcularSeries().filter(x => x.chave !== s.chave)
+      .sort((a, b) => (parecidas(s, b) - parecidas(s, a)) || a.nome.localeCompare(b.nome, "pt-BR"));
+    if (!outras.length) return `<p class="dica">Não há outra coleção para juntar.</p>`;
+    return `
+      <div class="col-controles col-edicao">
+        <label>Juntar com:
+          <select id="colJuntarCom">${outras.map(x =>
+            `<option value="${escapar(x.chave)}">${parecidas(s, x) ? "⭐ " : ""}${escapar(x.nome)} (${x.itens.length})</option>`).join("")}</select></label>
+        <button type="button" class="btn principal" data-col-acao="confirmarJuntar">Juntar</button>
+        <button type="button" class="btn" data-col-acao="cancelarEdicao">Cancelar</button>
+        <span class="dica" style="margin:0">Os ${s.itens.length} itens desta coleção passam para a escolhida. ⭐ = nome parecido.</span>
+      </div>`;
+  }
+  return "";
+}
+
+async function renomearColecao(s, novoNome) {
+  const antigos = s.itens.map(i => ({ ...i }));
+  const novos = s.itens.map(i => ({ ...i, serie: novoNome, origem: { ...(i.origem || {}), serie: "manual" } }));
+  modoColecao = "";
+  colecaoAtual = chaveSerie(novoNome);
+  await salvarLote(novos, antigos, `Coleção renomeada para "${novoNome}".`);
+}
+
+// Junta "origem" dentro de "destino" (o nome e o total do destino ficam valendo)
+async function juntarColecoes(origem, destino) {
+  const total = Math.max(origem.total || 0, destino.total || 0) || null;
+  const mexer = [...origem.itens, ...destino.itens];
+  const antigos = mexer.map(i => ({ ...i }));
+  const novos = mexer.map(i => ({ ...i, serie: destino.nome, totalSerie: total,
+    origem: { ...(i.origem || {}), serie: "manual" } }));
+  modoColecao = "";
+  colecaoAtual = destino.chave;
+  await salvarLote(novos, antigos, `"${origem.nome}" juntada com "${destino.nome}".`);
+}
+
 // Valores para começar um volume novo desta coleção (copiados dos outros volumes)
 function presetVolume(s, volume) {
   const base = s.itens.find(i => i.volume === 1) || s.itens[0];
@@ -105,7 +173,7 @@ function presetVolume(s, volume) {
   };
 }
 
-$("colecao").addEventListener("click", (e) => {
+$("colecao").addEventListener("click", async (e) => {
   if (e.target === $("colecao")) return $("colecao").close();     // clicou fora
   const s = calcularSeries().find(x => x.chave === colecaoAtual);
   if (!s) return;
@@ -126,11 +194,27 @@ $("colecao").addEventListener("click", (e) => {
     abrirFormulario(null, presetVolume(s, semItem[0] || s.total + 1));
   }
   if (acao === "grade") { $("colecao").close(); abrirSerie(s.chave); }
+  if (acao === "renomear" || acao === "juntar") {
+    modoColecao = modoColecao === acao ? "" : acao;     // clicar de novo fecha
+    abrirColecao(s.chave, true);
+    $("colNovoNome")?.select();
+  }
+  if (acao === "cancelarEdicao") { modoColecao = ""; abrirColecao(s.chave, true); }
+  if (acao === "salvarNome") {
+    const novo = $("colNovoNome").value.trim();
+    if (!novo || novo === s.nome) { modoColecao = ""; return abrirColecao(s.chave, true); }
+    await renomearColecao(s, novo);
+  }
+  if (acao === "confirmarJuntar") {
+    const destino = calcularSeries().find(x => x.chave === $("colJuntarCom").value);
+    if (destino) await juntarColecoes(s, destino);
+  }
 });
 
 // mudou o total de volumes: grava em todos os volumes da coleção
 $("colecao").addEventListener("change", async (e) => {
   if (e.target.id !== "colTotal") return;
+  if (!e.target.value) return;
   const total = Number(e.target.value) || null;
   const s = calcularSeries().find(x => x.chave === colecaoAtual);
   for (const i of s.itens) await bd.salvar({ ...i, totalSerie: total });

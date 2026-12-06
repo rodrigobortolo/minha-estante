@@ -29,7 +29,9 @@ Nunca coloque a *secret key* no site.
 - Visões: Grade, Tabela, Séries, Faltantes e Estatísticas
 - Filtros por tipo, status, gênero, editora, tags, autor e mês de leitura
 - Ações em lote, completar dados online, desfazer
-- Leitura do código de barras (ISBN) com a câmera do celular ou do PC
+- Leitura do código de barras (ISBN) com a câmera, inclusive vários livros seguidos
+- App instalável (PWA) que abre sem internet
+- Renomear e juntar coleções, com aviso de coleções repetidas
 - Backup (.json) e planilha (.csv), tema claro/escuro e atalhos de teclado (aperte `?`)
 
 ## Estrutura
@@ -54,6 +56,10 @@ js/13-lote.js                 seleção, edição em lote e completar dados
 js/14-inicio.js               início: escolhe o banco e carrega os dados
 js/15-camera.js               leitor de código de barras (câmera)
 js/16-nuvem.js                login e sincronização com o Supabase
+js/17-app.js                  app instalável (registra o service worker)
+sw.js                         service worker: guarda os arquivos para abrir offline
+manifest.webmanifest          nome, ícones e cores do app
+icones/                       ícones do app
 supabase/estrutura.sql        tabela e regras de segurança do banco na nuvem
 js/vendor/                    bibliotecas: ZXing (códigos de barras) e supabase-js (nuvem)
 ```

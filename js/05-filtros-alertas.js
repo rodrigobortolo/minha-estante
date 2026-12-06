@@ -51,6 +51,28 @@ function desenharAlertas() {
       </div>`);
   }
 
+  // 2. Coleções que parecem ser a mesma (nomes quase iguais)
+  const ignorados = new Set(JSON.parse(lerPref("nao-juntar") || "[]"));
+  const series = calcularSeries();
+  const pares = [];
+  for (let a = 0; a < series.length; a++)
+    for (let b = a + 1; b < series.length; b++)
+      if (parecidas(series[a], series[b]) && !ignorados.has(series[a].chave + "|" + series[b].chave))
+        pares.push([series[a], series[b]]);
+  if (pares.length) {
+    const [x, y] = pares[0];
+    // o destino é a que tem mais itens (o nome dela fica valendo)
+    const [origem, destino] = x.itens.length > y.itens.length ? [y, x] : [x, y];
+    alertas.push(`
+      <div class="alerta">
+        <span>🔗 Parece que <b>${escapar(origem.nome)}</b> e <b>${escapar(destino.nome)}</b> são a mesma coleção.
+          ${pares.length > 1 ? `<small>(+${pares.length - 1} parecida${pares.length > 2 ? "s" : ""})</small>` : ""}</span>
+        <button type="button" class="btn principal" data-alerta="juntar"
+          data-origem="${escapar(origem.chave)}" data-destino="${escapar(destino.chave)}">Juntar em "${escapar(destino.nome)}"</button>
+        <button type="button" class="link" data-alerta="naoJuntar" data-par="${escapar(x.chave + "|" + y.chave)}">Não são</button>
+      </div>`);
+  }
+
   $("alertas").innerHTML = alertas.join("");
 }
 
@@ -58,4 +80,16 @@ $("alertas").addEventListener("click", (e) => {
   const acao = e.target.dataset.alerta;
   if (acao === "backup") $("btnExportar").click();
   if (acao === "adiar") { gravarPref("adiar-backup", Date.now() + 86400000); desenhar(); }
+  if (acao === "juntar") {
+    const series = calcularSeries();
+    const origem = series.find(s => s.chave === e.target.dataset.origem);
+    const destino = series.find(s => s.chave === e.target.dataset.destino);
+    if (origem && destino) juntarColecoes(origem, destino);
+  }
+  if (acao === "naoJuntar") {
+    const lista = JSON.parse(lerPref("nao-juntar") || "[]");
+    lista.push(e.target.dataset.par);
+    gravarPref("nao-juntar", JSON.stringify(lista));
+    desenhar();
+  }
 });
