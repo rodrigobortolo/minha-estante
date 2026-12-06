@@ -86,23 +86,18 @@ function cardColecao(s) {
   const pct = s.total ? Math.round(s.tenho.length / s.total * 100) : 100;
   const capa = `<span class="texto-capa">${escapar(s.nome)}</span>` +
     (s.capa ? `<img src="${escapar(s.capa)}" alt="Capa de ${escapar(s.nome)}" loading="lazy" onerror="this.remove()">` : "");
-  const autor = (s.itens.find(i => i.autor) || {}).autor || "";
-  const editora = (s.itens.find(i => i.editora) || {}).editora || "";
   return `
     <article class="card colecao-card" data-colecao="${escapar(s.chave)}" tabindex="0"
       aria-label="Coleção ${escapar(s.nome)}: ${s.tenho.length} de ${s.total || "?"} volumes">
-      <div class="capa t-${s.tipo}">
-        <span class="etiqueta">${TIPOS[s.tipo]} · coleção</span>${capa}
-        <span class="pilha">📚 ${s.tenho.length}/${s.total || "?"}</span>
+      <div class="capa t-${s.tipo}">${capa}
+        <span class="pilha">${s.tenho.length}/${s.total || "?"}</span>
       </div>
       <div class="progresso-col" title="${s.tenho.length} de ${s.total} volumes adquiridos"><i style="width:${pct}%"></i></div>
       <div class="info">
         <h3>${escapar(s.nome)}</h3>
-        <div class="meta autor">${escapar(autor || editora)}</div>
-        <div class="linha">
-          <span class="status">${s.tenho.length} de ${s.total || "?"} vol.</span>
-          ${s.faltam.length ? `<span class="faltam">faltam ${s.faltam.length}</span>` : `<span class="completa">✔ completa</span>`}
-        </div>
+        <div class="meta">${s.faltam.length
+          ? `${s.tenho.length} de ${s.total} · <span class="falta-txt">${s.faltam.length === 1 ? "falta 1" : "faltam " + s.faltam.length}</span>`
+          : `<span class="completa">${s.tenho.length} de ${s.total || s.tenho.length} · completa</span>`}</div>
       </div>
     </article>`;
 }
@@ -113,14 +108,30 @@ function faixaStatus(i) {
   let estilo = "";
   if (i.status === "lendo" && i.paginas) {
     const pct = Math.min(100, Math.round((i.paginaAtual || 0) / i.paginas * 100));
-    estilo = `style="background:linear-gradient(to right, var(--manga) ${pct}%, color-mix(in srgb, var(--suave) 35%, transparent) ${pct}%)"`;
+    estilo = `style="background:linear-gradient(to right, var(--lendo) ${pct}%, var(--borda) ${pct}%)"`;
   }
   return `<div class="faixa-status s-${i.status}" ${estilo} title="${STATUS[i.status] || ""}"></div>`;
 }
 
+// "Eiichiro Oda, Luiza Marcondes, Beatriz Poszar" → "Eiichiro Oda"
+// (as bases brasileiras costumam listar tradutores junto com o autor)
+function primeiroAutor(texto) {
+  return (texto || "").split(",")[0].trim();
+}
+
+// Uma linha curta de status embaixo do título (só quando diz algo útil)
+function textoStatusCard(i) {
+  if (i.status === "lendo") {
+    const pct = i.paginas ? ` ${Math.min(100, Math.round((i.paginaAtual || 0) / i.paginas * 100))}%` : "";
+    return `<div class="status lendo">Lendo${pct}</div>`;
+  }
+  if (i.status === "lido") return `<div class="status lido">Lido${i.nota ? " · " + "★".repeat(i.nota) : ""}</div>`;
+  if (i.status === "desejo") return `<div class="status desejo">Lista de desejos</div>`;
+  return "";
+}
+
 // Card de um item comum
 function cardItem(i) {
-    const vol = i.volume ? ` #${escapar(i.volume)}` : "";
     // "Maus: a história de um sobrevivente" → principal "Maus", subtítulo "a história…"
     const [principal, ...resto] = i.titulo.split(": ");
     const subtitulo = resto.join(": ");
@@ -128,13 +139,11 @@ function cardItem(i) {
     const capa = `<span class="texto-capa">${escapar(principal)}</span>` + (i.capa
       ? `<img src="${escapar(i.capa)}" alt="Capa de ${escapar(i.titulo)}" loading="lazy" onerror="this.remove()">`
       : "");
-    const detalhes = [i.autor, i.editora, i.ano].filter(Boolean).map(escapar).join(" · ");
-    const estrelas = i.nota ? "★".repeat(i.nota) + "☆".repeat(5 - i.nota) : "";
     return `
       <article class="card ${selecionados.has(i.id) ? "selecionado" : ""}" data-abrir="${i.id}" tabindex="0"
         ${selecionando ? `aria-pressed="${selecionados.has(i.id)}"` : ""}>
         <div class="capa t-${i.tipo}">
-          <span class="etiqueta">${TIPOS[i.tipo]}${vol}</span>${capa}
+          ${i.volume ? `<span class="selo-vol">#${escapar(i.volume)}</span>` : ""}${capa}
           ${selecionando ? `<span class="marca-sel" aria-hidden="true">✓</span>` : ""}
           <button class="fav ${i.favorito ? "on" : ""}" data-fav="${i.id}"
             aria-label="${i.favorito ? "Tirar dos favoritos" : "Marcar como favorito"}" aria-pressed="${!!i.favorito}">♥</button>
@@ -146,11 +155,8 @@ function cardItem(i) {
         ${faixaStatus(i)}
         <div class="info">
           <h3 title="${escapar(i.titulo)}">${escapar(principal)}${i.volume && !/\d\s*$/.test(principal) ? " " + i.volume : ""}</h3>
-          <div class="meta autor">${escapar(i.autor || i.editora || "")}</div>
-          <div class="linha">
-            <span class="status">${STATUS[i.status] || ""}${i.status === "lendo" && i.paginas ? ` ${Math.min(100, Math.round((i.paginaAtual || 0) / i.paginas * 100))}%` : ""}</span>
-            <span class="estrelas">${estrelas}</span>
-          </div>
+          <div class="meta">${escapar(primeiroAutor(i.autor) || i.editora || "")}</div>
+          ${textoStatusCard(i)}
         </div>
       </article>`;
 }
@@ -158,8 +164,7 @@ function cardItem(i) {
 function desenhar() {
   desenharContadores();
   // abas e chip de série
-  document.querySelectorAll(".aba").forEach(a => a.classList.toggle("ativa", a.dataset.visao === visao));
-  // "chips" amarelos dos filtros especiais (série, autor, editora, mês)
+  // "chips" dos filtros especiais dos filtros especiais (série, autor, editora, mês)
   const serie = filtroSerie && calcularSeries().find(s => s.chave === filtroSerie);
   const chips = [];
   if (serie) chips.push(`<span class="chip">Série: ${escapar(serie.nome)} · ${serie.tenho.length} vol.
@@ -181,7 +186,13 @@ function desenhar() {
   $("barraLote").hidden = !selecionando;
   $("btnSelecionar").setAttribute("aria-pressed", selecionando);
   $("contaSel").textContent = selecionados.size === 1 ? "1 selecionado" : `${selecionados.size} selecionados`;
-  document.querySelectorAll(".aba").forEach(a => a.classList.toggle("ativa", a.dataset.visao === visao));
+  // aba ativa ("Estante" vale para a grade e para a tabela)
+  const abaDaVisao = visao === "tabela" ? "itens" : visao;
+  document.querySelectorAll(".aba").forEach(a => a.classList.toggle("ativa", a.dataset.visao === abaDaVisao));
+  document.querySelectorAll(".troca-visao button").forEach(b => b.classList.toggle("ativo", b.dataset.visao === visao));
+  // a barra de tipos e filtros só aparece na Estante
+  document.querySelector(".barra-ferramentas").hidden = !["itens", "tabela"].includes(visao);
+  atualizarBotaoFiltros();
 
   // Um objeto que liga cada visão à função que a desenha
   const desenhos = { itens: desenharGrade, tabela: desenharTabela, series: desenharSeries, stats: desenharStats, faltantes: desenharFaltantes };

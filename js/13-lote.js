@@ -4,6 +4,7 @@
    para o botão "Desfazer" conseguir voltar tudo.
 ------------------------------------------------------------------ */
 $("btnSelecionar").addEventListener("click", () => {
+  fecharMenu();
   selecionando = !selecionando;
   if (!selecionando) selecionados.clear();
   desenhar();
@@ -127,6 +128,7 @@ async function completarDados(lista, botao) {
 
   for (const item of alvos) {
     botao.textContent = `Buscando ${++feitos}/${alvos.length}…`;
+    avisar(`🌐 Completando dados: ${feitos} de ${alvos.length}…`);
     let r;
     try { [r] = await buscarPorISBN(item.isbn); } catch { r = null; }
     if (!r) continue;
@@ -151,6 +153,7 @@ async function completarDados(lista, botao) {
 }
 
 $("btnCompletar").addEventListener("click", (e) => {
+  fecharMenu();
   const lista = selecionando && selecionados.size ? itensSelecionados() : itens;
   completarDados(lista, e.currentTarget);
 });

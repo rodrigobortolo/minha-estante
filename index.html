@@ -12,7 +12,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Estante">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Bangers&family=Nunito+Sans:wght@400;600;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Bangers&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 
 <!--
   =====================================================================
@@ -31,30 +31,58 @@
 
 <body>
 <!-- =================== ESTRUTURA DA PÁGINA (HTML) =================== -->
-<header>
-  <h1>Minha Estante</h1>
+<header class="topo">
+  <h1 class="logo">Minha estante</h1>
+  <!-- busca: sempre visível no computador; no celular abre pelo botão 🔍 -->
+  <div class="busca-topo" id="buscaTopo">
+    <span class="icone-busca" aria-hidden="true">🔍</span>
+    <input type="search" id="busca" placeholder="Buscar título, série, autor…" aria-label="Buscar na estante">
+  </div>
   <div class="acoes">
-    <button class="btn principal" id="btnNovo">+ Adicionar</button>
-    <button class="btn" id="btnEscanear" title="Cadastrar lendo o código de barras com a câmera">📷 Escanear</button>
-    <button class="btn" id="btnSelecionar" aria-pressed="false">☑ Selecionar</button>
-    <button class="btn" id="btnCompletar" title="Procura online os dados que faltam (capa, autor, editora, ano, páginas) dos itens com ISBN. Nunca apaga o que você digitou.">🌐 Completar dados</button>
-    <!-- menu de dados: <details> abre e fecha sozinho, sem JavaScript -->
+    <button class="btn-icone so-celular" id="btnBuscaCelular" aria-label="Buscar" title="Buscar">🔍</button>
+    <button class="btn principal so-computador" id="btnNovo">+ Adicionar</button>
+    <button class="btn so-computador" id="btnEscanear" title="Cadastrar lendo o código de barras">📷 Escanear</button>
+    <button class="btn-icone" id="btnInstalar" hidden title="Instalar como app" aria-label="Instalar como app">📲</button>
+    <button class="btn-icone btn-conta" id="btnConta" hidden title="Conta e sincronização">☁️ Entrar</button>
+    <!-- menu ⋯: <details> abre e fecha sozinho -->
     <details class="menu" id="menuDados">
-      <summary class="btn">💾 Dados ▾</summary>
+      <summary class="btn-icone" aria-label="Mais opções" title="Mais opções">⋯</summary>
       <div class="menu-lista">
-        <button type="button" id="btnExportar">💾 Exportar backup <small>(.json, completo)</small></button>
-        <button type="button" id="btnExportarCSV">📊 Exportar planilha <small>(.csv, abre no Excel)</small></button>
-        <button type="button" id="btnImportar">📥 Importar backup ou planilha</button>
-        <button type="button" id="btnModeloCSV">📄 Baixar modelo de planilha</button>
+        <button type="button" id="btnSelecionar" aria-pressed="false">☑️ Selecionar vários</button>
+        <button type="button" id="btnCompletar" title="Procura online o que falta (capa, autor, editora, ano, páginas, gêneros). Nunca apaga o que você digitou.">🌐 Completar dados online</button>
+        <hr>
+        <button type="button" id="btnExportarXLSX">📊 Exportar para Excel <small>(editar e importar de volta)</small></button>
+        <button type="button" id="btnImportar">📥 Importar <small>(Excel, CSV ou backup)</small></button>
+        <button type="button" id="btnExportar">💾 Backup completo <small>(.json)</small></button>
+        <button type="button" id="btnExportarCSV">📄 Exportar CSV</button>
+        <button type="button" id="btnModeloCSV">📝 Baixar modelo do Excel</button>
+        <hr>
+        <div class="menu-tema" role="group" aria-label="Tema">
+          <span>Tema</span>
+          <button type="button" data-paleta="auto">Auto</button>
+          <button type="button" data-paleta="clara">Clara</button>
+          <button type="button" data-paleta="escura">Escura</button>
+          <button type="button" data-paleta="gibi">Gibi</button>
+        </div>
+        <button type="button" id="btnAtalhos">⌨️ Atalhos de teclado</button>
       </div>
     </details>
-    <button class="btn" id="btnInstalar" hidden title="Instalar a Minha Estante como app">📲 Instalar</button>
-    <button class="btn" id="btnConta" hidden title="Conta e sincronização na nuvem">☁️ Entrar</button>
-    <button class="btn" id="btnTema" title="Tema: automático / claro / escuro">🌓</button>
     <!-- input de arquivo escondido; o botão "Importar" clica nele -->
-    <input type="file" id="arquivoImportar" accept=".json,.csv,.txt,application/json,text/csv" hidden>
+    <input type="file" id="arquivoImportar" accept=".xlsx,.json,.csv,.txt,application/json,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" hidden>
   </div>
 </header>
+
+<!-- NAVEGAÇÃO: abas no computador, barra embaixo no celular -->
+<nav class="abas" role="tablist" aria-label="Seções">
+  <button class="aba ativa" data-visao="itens" role="tab"><span class="aba-icone" aria-hidden="true">📚</span>Estante</button>
+  <button class="aba" data-visao="series" role="tab"><span class="aba-icone" aria-hidden="true">🗂️</span>Coleções</button>
+  <button class="aba so-celular" data-acao="escanear" aria-label="Escanear código de barras"><span class="aba-icone" aria-hidden="true">📷</span>Escanear</button>
+  <button class="aba" data-visao="faltantes" role="tab"><span class="aba-icone" aria-hidden="true">✅</span>Faltantes</button>
+  <button class="aba" data-visao="stats" role="tab"><span class="aba-icone" aria-hidden="true">📊</span>Números</button>
+</nav>
+
+<!-- botão + flutuante (celular) -->
+<button class="fab so-celular" id="btnNovoFab" aria-label="Adicionar item">+</button>
 
 <!-- aviso que só aparece se o navegador não deixar salvar nada -->
 <div id="faixaAviso" class="faixa" hidden>
@@ -63,54 +91,55 @@
   Baixe o arquivo e abra no Chrome, Edge ou Firefox.
 </div>
 
-<!-- alertas: lembrete de backup (preenchido pelo JavaScript) -->
+<!-- alertas: backup e coleções para agrupar (preenchido pelo JavaScript) -->
 <div id="alertas"></div>
 
-<!-- BARRA DE FERRAMENTAS (fica presa no topo ao rolar, em telas grandes) -->
+<!-- BARRA DE FERRAMENTAS: tipos, filtros, ordem e grade/lista -->
 <div class="barra-ferramentas">
-<!-- contadores por tipo (preenchidos pelo JavaScript) -->
-<section class="contadores" id="contadores"></section>
-
-<section class="filtros">
-  <!-- abas: ver itens soltos ou agrupados por série -->
-  <div class="abas" role="tablist" aria-label="Modo de visualização">
-    <button class="aba ativa" data-visao="itens" role="tab">Grade</button>
-    <button class="aba" data-visao="tabela" role="tab">Tabela</button>
-    <button class="aba" data-visao="series" role="tab">Séries</button>
-    <button class="aba" data-visao="faltantes" role="tab">Faltantes</button>
-    <button class="aba" data-visao="stats" role="tab">Estatísticas</button>
+  <div class="linha-ferramentas">
+    <!-- tipos (preenchidos pelo JavaScript) -->
+    <section class="contadores" id="contadores"></section>
+    <div class="ferramentas">
+      <button type="button" class="chip-btn" id="btnFiltros" aria-expanded="false" aria-controls="painelFiltros">⚙️ Filtros <span id="contaFiltros"></span></button>
+      <div class="troca-visao" role="group" aria-label="Mostrar como">
+        <button type="button" data-visao="itens" aria-label="Grade de capas" title="Grade">▦</button>
+        <button type="button" data-visao="tabela" aria-label="Lista em tabela" title="Lista">☰</button>
+      </div>
+    </div>
   </div>
-  <input type="search" id="busca" placeholder="Buscar por título, série, autor, editora… (atalho: /)" aria-label="Buscar">
-  <label class="opcao" title="Mostra cada coleção como um card só, com a capa do volume 1">
-    <input type="checkbox" id="agrupar" checked> Agrupar coleções
-  </label>
-  <select id="filtroStatus" aria-label="Filtrar por status">
-    <option value="">Status</option>
-    <option value="tenho">Tenho</option>
-    <option value="lendo">Lendo</option>
-    <option value="lido">Lido</option>
-    <option value="desejo">Lista de desejos</option>
-    <option value="favoritos">♥ Favoritos</option>
-    <option value="lidosemdata">✅ Lidos sem data</option>
-  </select>
-  <!-- opções preenchidas pelo JavaScript com os valores que existem na estante -->
-  <select id="filtroGenero" aria-label="Filtrar por gênero"><option value="">Gêneros</option></select>
-  <select id="filtroEditora" aria-label="Filtrar por editora"><option value="">Editoras</option></select>
-  <select id="filtroTag" aria-label="Filtrar por tag"><option value="">Tags</option></select>
-  <select id="ordem" aria-label="Ordenar">
-    <option value="recentes">Mais recentes</option>
-    <option value="titulo">Título (A–Z)</option>
-    <option value="serie">Série e volume</option>
-    <option value="ano">Ano</option>
-    <option value="nota">Nota</option>
-    <option value="preco">Preço</option>
-    <option value="leitura">Data de leitura</option>
-  </select>
-</section>
 
-<!-- aparece quando você abre uma série: "Série: One Piece ✕" -->
-<div id="chipSerie" class="chip-linha" hidden></div>
-</div><!-- fim .barra-ferramentas -->
+  <section class="filtros" id="painelFiltros">
+    <select id="filtroStatus" aria-label="Filtrar por status">
+      <option value="">Todos os status</option>
+      <option value="tenho">Tenho</option>
+      <option value="lendo">Lendo</option>
+      <option value="lido">Lido</option>
+      <option value="desejo">Lista de desejos</option>
+      <option value="favoritos">♥ Favoritos</option>
+      <option value="lidosemdata">✅ Lidos sem data</option>
+    </select>
+    <!-- opções preenchidas pelo JavaScript com os valores que existem na estante -->
+    <select id="filtroGenero" aria-label="Filtrar por gênero"><option value="">Gêneros</option></select>
+    <select id="filtroEditora" aria-label="Filtrar por editora"><option value="">Editoras</option></select>
+    <select id="filtroTag" aria-label="Filtrar por tag"><option value="">Tags</option></select>
+    <select id="ordem" aria-label="Ordenar">
+      <option value="recentes">Mais recentes</option>
+      <option value="titulo">Título (A–Z)</option>
+      <option value="serie">Série e volume</option>
+      <option value="ano">Ano</option>
+      <option value="nota">Nota</option>
+      <option value="preco">Preço</option>
+      <option value="leitura">Data de leitura</option>
+    </select>
+    <label class="opcao" title="Mostra cada coleção como um card só, com a capa do volume 1">
+      <input type="checkbox" id="agrupar" checked> Agrupar coleções
+    </label>
+    <button type="button" class="link" id="limparFiltros">Limpar filtros</button>
+  </section>
+
+  <!-- aparece quando você abre uma série, autor…: "Série: One Piece ✕" -->
+  <div id="chipSerie" class="chip-linha" hidden></div>
+</div>
 
 <main>
   <div class="grade" id="grade"></div>

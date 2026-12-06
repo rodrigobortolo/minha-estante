@@ -52,13 +52,57 @@ $("grade").addEventListener("keydown", (e) => {
   if (e.key === "Enter" && e.target.matches(".card, tr[data-abrir]")) e.target.click();
 });
 
-// Abas Itens / Séries
+// Navegação (Estante, Coleções, Faltantes, Números) e o botão Escanear da barra
 document.querySelector(".abas").addEventListener("click", (e) => {
   const aba = e.target.closest(".aba");
   if (!aba) return;
+  if (aba.dataset.acao === "escanear") return abrirScanner();
+  // tocar em "Estante" estando na tabela continua na tabela
+  if (aba.dataset.visao === "itens" && visao === "tabela") return;
   visao = aba.dataset.visao;
   if (visao !== "itens" && visao !== "tabela") filtroSerie = "";
   desenhar();
+  window.scrollTo({ top: 0 });
+});
+
+// Grade ▦ / Lista ☰
+document.querySelector(".troca-visao").addEventListener("click", (e) => {
+  const b = e.target.closest("[data-visao]");
+  if (!b) return;
+  visao = b.dataset.visao;
+  desenhar();
+});
+
+// Botão "Filtros" (celular): mostra/esconde o painel
+$("btnFiltros").addEventListener("click", () => {
+  const painel = $("painelFiltros");
+  painel.classList.toggle("aberto");
+  $("btnFiltros").setAttribute("aria-expanded", painel.classList.contains("aberto"));
+});
+// mostra quantos filtros estão ligados: "Filtros (2)"
+function atualizarBotaoFiltros() {
+  const ligados = ["filtroStatus", "filtroGenero", "filtroEditora", "filtroTag"].filter(id => $(id).value).length;
+  $("contaFiltros").textContent = ligados ? `(${ligados})` : "";
+  $("btnFiltros").classList.toggle("com-filtro", ligados > 0);
+  $("limparFiltros").hidden = !ligados && !filtroExtra && !$("busca").value;
+}
+$("limparFiltros").addEventListener("click", () => {
+  for (const id of ["filtroStatus", "filtroGenero", "filtroEditora", "filtroTag"]) $(id).value = "";
+  $("busca").value = "";
+  filtroExtra = null;
+  desenhar();
+});
+
+// + flutuante (celular)
+$("btnNovoFab").addEventListener("click", () => abrirFormulario(null));
+
+// 🔍 no celular: abre o campo de busca por cima do topo
+$("btnBuscaCelular").addEventListener("click", () => {
+  $("buscaTopo").classList.add("aberta");
+  $("busca").focus();
+});
+$("busca").addEventListener("blur", () => {
+  if (!$("busca").value) $("buscaTopo").classList.remove("aberta");
 });
 
 // ✕ do chip da série
@@ -75,7 +119,10 @@ $("contadores").addEventListener("click", (e) => {
 });
 
 // Busca e filtros redesenham na hora
-$("busca").addEventListener("input", desenhar);
+$("busca").addEventListener("input", () => {
+  if (!["itens", "tabela"].includes(visao)) visao = "itens";   // buscar sempre mostra a estante
+  desenhar();
+});
 $("filtroStatus").addEventListener("change", desenhar);
 $("filtroTag").addEventListener("change", desenhar);
 $("filtroGenero").addEventListener("change", desenhar);

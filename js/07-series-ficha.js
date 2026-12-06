@@ -115,7 +115,7 @@ function abrirFicha(id, manterRolagem = false) {
   const link = (campo, v) => `<button type="button" class="link-filtro" data-filtrar-campo="${campo}"
       data-filtrar-valor="${escapar(v)}" title="Ver todos de ${escapar(v)}">${escapar(v)}</button>`;
   const valorFicha = (campo, valor) =>
-    campo === "autor" ? String(valor).split(",").map(a => a.trim()).filter(Boolean).map(a => link("autor", a)).join(", ")
+    campo === "autor" ? listaAutores(String(valor).split(",").map(a => a.trim()).filter(Boolean), (a) => link("autor", a))
     : campo === "editora" ? link("editora", String(valor).trim())
     : escapar(valor);
   const fonteCampo = (campo) => (i.fontesCampo || {})[campo] || i.fonteDados || "";
@@ -275,6 +275,22 @@ $("ficha").addEventListener("change", (e) => {
 $("ficha").addEventListener("input", (e) => {
   if (e.target.id === "pagSlider") $("pagAtual").value = e.target.value;
 });
+
+// Mostra o primeiro autor e um botão "+N" que revela os outros
+// (as bases brasileiras costumam listar tradutores e letristas junto com o autor)
+function listaAutores(autores, comoLink) {
+  if (autores.length <= 1) return autores.map(comoLink).join("");
+  return `${comoLink(autores[0])} <button type="button" class="mais-autores" data-mais-autores
+    title="Mostrar todos (${autores.length})">+${autores.length - 1}</button><span hidden>, ${autores.slice(1).map(comoLink).join(", ")}</span>`;
+}
+// clique no "+N": troca o botão pelos nomes (vale para a ficha e para o painel da coleção)
+document.addEventListener("click", (e) => {
+  const b = e.target.closest("[data-mais-autores]");
+  if (!b) return;
+  e.stopPropagation();
+  b.nextElementSibling.hidden = false;
+  b.remove();
+}, true);
 
 $("ficha").addEventListener("click", async (e) => {
   // clicou fora da janela (no fundo escuro)? fecha

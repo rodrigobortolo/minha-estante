@@ -51,25 +51,16 @@ function desenharAlertas() {
       </div>`);
   }
 
-  // 2. Coleções que parecem ser a mesma (nomes quase iguais)
-  const ignorados = new Set(JSON.parse(lerPref("nao-juntar") || "[]"));
-  const series = calcularSeries();
-  const pares = [];
-  for (let a = 0; a < series.length; a++)
-    for (let b = a + 1; b < series.length; b++)
-      if (parecidas(series[a], series[b]) && !ignorados.has(series[a].chave + "|" + series[b].chave))
-        pares.push([series[a], series[b]]);
-  if (pares.length) {
-    const [x, y] = pares[0];
-    // o destino é a que tem mais itens (o nome dela fica valendo)
-    const [origem, destino] = x.itens.length > y.itens.length ? [y, x] : [x, y];
+  // 2. Volumes da mesma obra que estão separados (ex.: "Dandadan 1" solto e a coleção "Dandadan")
+  const sugestoes = sugestoesDeAgrupamento();
+  if (sugestoes.length) {
+    const sug = sugestoes[0];
     alertas.push(`
       <div class="alerta">
-        <span>🔗 Parece que <b>${escapar(origem.nome)}</b> e <b>${escapar(destino.nome)}</b> são a mesma coleção.
-          ${pares.length > 1 ? `<small>(+${pares.length - 1} parecida${pares.length > 2 ? "s" : ""})</small>` : ""}</span>
-        <button type="button" class="btn principal" data-alerta="juntar"
-          data-origem="${escapar(origem.chave)}" data-destino="${escapar(destino.chave)}">Juntar em "${escapar(destino.nome)}"</button>
-        <button type="button" class="link" data-alerta="naoJuntar" data-par="${escapar(x.chave + "|" + y.chave)}">Não são</button>
+        <span>📚 <b>${escapar(sug.nome)}</b>: ${sug.mudar.length === 1 ? "1 item está separado" : sug.mudar.length + " itens estão separados"} da coleção.
+          ${sugestoes.length > 1 ? `<small>(+${sugestoes.length - 1} ${sugestoes.length > 2 ? "outras sugestões" : "outra sugestão"})</small>` : ""}</span>
+        <button type="button" class="btn principal" data-alerta="agrupar" data-base="${escapar(sug.base)}">Agrupar</button>
+        <button type="button" class="link" data-alerta="naoAgrupar" data-base="${escapar(sug.base)}">Agora não</button>
       </div>`);
   }
 
@@ -80,16 +71,55 @@ $("alertas").addEventListener("click", (e) => {
   const acao = e.target.dataset.alerta;
   if (acao === "backup") $("btnExportar").click();
   if (acao === "adiar") { gravarPref("adiar-backup", Date.now() + 86400000); desenhar(); }
-  if (acao === "juntar") {
-    const series = calcularSeries();
-    const origem = series.find(s => s.chave === e.target.dataset.origem);
-    const destino = series.find(s => s.chave === e.target.dataset.destino);
-    if (origem && destino) juntarColecoes(origem, destino);
+  if (acao === "agrupar") {
+    const sug = sugestoesDeAgrupamento().find(x => x.base === e.target.dataset.base);
+    if (sug) agruparSugestao(sug);
   }
-  if (acao === "naoJuntar") {
-    const lista = JSON.parse(lerPref("nao-juntar") || "[]");
-    lista.push(e.target.dataset.par);
-    gravarPref("nao-juntar", JSON.stringify(lista));
+  if (acao === "naoAgrupar") {
+    const lista = JSON.parse(lerPref("nao-agrupar") || "[]");
+    lista.push(e.target.dataset.base);
+    gravarPref("nao-agrupar", JSON.stringify(lista));
     desenhar();
   }
 });
+
+/* ---- Agrupar volumes separados ----
+   Junta itens da mesma obra que ficaram com nomes de série diferentes,
+   ou sem série. Ex.: "Dandadan 1" (sem série), "Dandadan 2" (série
+   "Dandadan 2") e a coleção "Dandadan" → tudo vira a coleção "Dandadan".
+   Para comparar, usamos nomeBase() (sem acentos, pontuação e palavras
+   como "volume", "livro", "edição"). */
+function sugestoesDeAgrupamento() {
+  const grupos = new Map();
+  for (const i of itens) {
+    const doTitulo = separarVolume(i.titulo);
+    const nomeObra = i.serie || (doTitulo && doTitulo.serie) || "";
+    const base = nomeBase(nomeObra);
+    if (!base) continue;                  // livro solto, sem série e sem número: não é coleção
+    if (!grupos.has(base)) grupos.set(base, []);
+    grupos.get(base).push(i);
+  }
+  const ignorados = new Set(JSON.parse(lerPref("nao-agrupar") || "[]"));
+  const sugestoes = [];
+  for (const [base, lista] of grupos) {
+    if (lista.length < 2 || ignorados.has(base)) continue;
+    // o nome que fica é a série mais usada; se ninguém tem série, o nome tirado do título
+    const maisUsada = contar(lista.map(i => (i.serie || "").trim()).filter(Boolean))[0];
+    const nome = maisUsada ? maisUsada[0] : separarVolume(lista[0].titulo).serie;
+    const mudar = lista.filter(i => chaveSerie(i.serie) !== chaveSerie(nome) || (!(i.volume > 0) && separarVolume(i.titulo)));
+    if (mudar.length) sugestoes.push({ base, nome, lista, mudar });
+  }
+  return sugestoes.sort((a, b) => b.mudar.length - a.mudar.length);
+}
+
+async function agruparSugestao(sug) {
+  const total = Math.max(0, ...sug.lista.map(i => i.totalSerie || 0)) || null;
+  const antigos = sug.mudar.map(i => ({ ...i }));
+  const novos = sug.mudar.map(i => ({
+    ...i, serie: sug.nome,
+    volume: i.volume > 0 ? i.volume : ((separarVolume(i.titulo) || {}).volume || i.volume || null),
+    totalSerie: i.totalSerie || total,
+    origem: { ...(i.origem || {}), serie: "manual" },
+  }));
+  await salvarLote(novos, antigos, `${novos.length} ${novos.length === 1 ? "item agrupado" : "itens agrupados"} em "${sug.nome}".`);
+}

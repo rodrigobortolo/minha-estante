@@ -32,7 +32,13 @@ Nunca coloque a *secret key* no site.
 - Leitura do código de barras (ISBN) com a câmera, inclusive vários livros seguidos
 - App instalável (PWA) que abre sem internet
 - Renomear e juntar coleções, com aviso de coleções repetidas
-- Backup (.json) e planilha (.csv), tema claro/escuro e atalhos de teclado (aperte `?`)
+- Visual limpo: barra de abas embaixo no celular, botão + flutuante, filtros escondidos em "Filtros"
+- 3 paletas (Clara, Escura, Gibi) ou Auto, no menu ⋯
+- Coleções: "Marcar vários" volumes de uma vez (tenho/lido/desejo, com faixa "do 4 ao 10")
+  e aviso para agrupar volumes que ficaram fora da coleção
+- **Excel (.xlsx)**: exporte, edite no Excel e importe de volta. A coluna "ID (não altere)"
+  faz a importação ATUALIZAR os itens existentes em vez de duplicar; linhas novas sem ID viram itens novos
+- Backup (.json), CSV e atalhos de teclado (aperte `?`)
 
 ## Estrutura
 
@@ -49,7 +55,7 @@ js/06-tabela-estatisticas.js  tabela ordenável e estatísticas
 js/07-series-ficha.js         séries e ficha do item
 js/08-formulario.js           formulário, origem dos dados e duplicados
 js/09-cliques.js              cliques na grade e nos filtros
-js/10-backup-planilha.js      backup JSON e planilha CSV
+js/10-backup-planilha.js      backup JSON, CSV e Excel (.xlsx)
 js/11-tema-atalhos.js         tema e atalhos de teclado
 js/12-busca-online.js         busca online, gêneros e capas
 js/13-lote.js                 seleção, edição em lote e completar dados
@@ -61,7 +67,7 @@ sw.js                         service worker: guarda os arquivos para abrir offl
 manifest.webmanifest          nome, ícones e cores do app
 icones/                       ícones do app
 supabase/estrutura.sql        tabela e regras de segurança do banco na nuvem
-js/vendor/                    bibliotecas: ZXing (códigos de barras) e supabase-js (nuvem)
+js/vendor/                    bibliotecas: ZXing (códigos de barras), supabase-js (nuvem) e ExcelJS (Excel)
 ```
 
 Os arquivos de `js/` são carregados **em ordem** (veja o fim do `index.html`):

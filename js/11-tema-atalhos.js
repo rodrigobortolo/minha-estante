@@ -1,22 +1,33 @@
 /* -----------------------------------------------------------------
    PARTE P — TEMA E ATALHOS DE TECLADO
 ------------------------------------------------------------------ */
-const TEMAS = { auto: ["🌓", "Tema automático (segue o sistema)"], claro: ["☀️", "Tema claro"], escuro: ["🌙", "Tema escuro"] };
+/* Paletas (cores): "auto" segue o sistema (clara de dia, escura à noite).
+   Trocar de paleta = mudar o atributo data-paleta do <html>; o CSS faz o resto. */
+const PALETAS = { auto: "Automático", clara: "Clara", escura: "Escura", gibi: "Gibi" };
+const COR_BARRA = { clara: "#f7f7f5", escura: "#16171b", gibi: "#faf6ee" };   // cor da barra do celular
 
 function aplicarTema() {
-  const tema = lerPref("tema") || "auto";
-  if (tema === "auto") delete document.documentElement.dataset.theme;
-  else document.documentElement.dataset.theme = tema === "escuro" ? "dark" : "light";
-  $("btnTema").textContent = TEMAS[tema][0];
-  $("btnTema").title = TEMAS[tema][1] + " — clique para trocar";
+  let tema = lerPref("tema") || "auto";
+  if (tema === "claro") tema = "clara";            // nomes da versão anterior
+  if (tema === "escuro") tema = "escura";
+  if (!PALETAS[tema]) tema = "auto";
+  if (tema === "auto") delete document.documentElement.dataset.paleta;
+  else document.documentElement.dataset.paleta = tema;
+  const escuroSistema = matchMedia("(prefers-color-scheme: dark)").matches;
+  const efetiva = tema === "auto" ? (escuroSistema ? "escura" : "clara") : tema;
+  document.querySelector('meta[name="theme-color"]')?.setAttribute("content", COR_BARRA[efetiva]);
+  document.querySelectorAll("[data-paleta]").forEach(b => {
+    if (b.tagName === "BUTTON") b.classList.toggle("ativo", b.dataset.paleta === tema);
+  });
 }
-$("btnTema").addEventListener("click", () => {
-  const ordem = ["auto", "claro", "escuro"];
-  const atual = lerPref("tema") || "auto";
-  gravarPref("tema", ordem[(ordem.indexOf(atual) + 1) % 3]);
+document.querySelector(".menu-tema").addEventListener("click", (e) => {
+  const b = e.target.closest("button[data-paleta]");
+  if (!b) return;
+  gravarPref("tema", b.dataset.paleta);
   aplicarTema();
-  avisar(TEMAS[lerPref("tema")][1]);
 });
+matchMedia("(prefers-color-scheme: dark)").addEventListener?.("change", aplicarTema);
+$("btnAtalhos").addEventListener("click", () => { fecharMenu(); ATALHOS["?"](); });
 
 $("agrupar").addEventListener("change", (e) => {
   agrupar = e.target.checked;
@@ -30,7 +41,7 @@ const ATALHOS = {
   "/": () => $("busca").focus(),
   g: () => mudarVisao("itens"), t: () => mudarVisao("tabela"),
   s: () => mudarVisao("series"), e: () => mudarVisao("stats"), f: () => mudarVisao("faltantes"),
-  "?": () => avisar("Atalhos: N novo · / buscar · G grade · T tabela · S séries · F faltantes · E estatísticas · Esc fecha"),
+  "?": () => avisar("Atalhos: N novo · / buscar · G grade · T lista · S coleções · F faltantes · E números · Esc fecha"),
 };
 function mudarVisao(v) { visao = v; if (v !== "itens" && v !== "tabela") filtroSerie = ""; desenhar(); }
 

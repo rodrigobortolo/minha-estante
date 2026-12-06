@@ -4,20 +4,41 @@
    grade com TODOS os volumes: os que você tem, os da lista de desejos
    e os que faltam (com botão para adicionar já preenchido).
 ------------------------------------------------------------------ */
+let marcandoVolumes = false;       // modo "Marcar vários" ligado?
+const volumesMarcados = new Set();  // números dos volumes marcados
+
+// Um volume da coleção (que você tem, ou da lista de desejos)
 function cardVolume(i) {
   const principal = i.titulo.split(": ")[0];
+  const num = i.volume > 0 ? i.volume : null;
+  const marcado = num && volumesMarcados.has(num);
   return `
-    <button type="button" class="vol-card" data-vol-abrir="${i.id}" title="${escapar(i.titulo)}">
-      <div class="vol-capa t-${i.tipo}">${escapar(i.volume ? "Vol. " + i.volume : principal)}
+    <button type="button" class="vol-card ${marcado ? "marcado" : ""}" data-vol-abrir="${i.id}"
+      ${marcandoVolumes && num ? `data-num="${num}"` : ""} title="${escapar(i.titulo)}">
+      <div class="vol-capa t-${i.tipo}">${escapar(num || principal)}
         ${i.capa ? `<img src="${escapar(i.capa)}" alt="" loading="lazy" onerror="this.remove()">` : ""}</div>
+      ${marcandoVolumes && num ? `<span class="marca-vol" aria-hidden="true">✓</span>` : ""}
       ${faixaStatus(i)}
-      <b>${i.volume ? "Volume " + i.volume : escapar(principal)}</b>
-      <span class="vol-status">${STATUS[i.status] || ""}${i.favorito ? " · ♥" : ""}</span>
+      <span class="vol-num">${num ? "Vol. " + num : escapar(principal)}</span>
+      <span class="vol-status">${{ tenho: "Tenho", lendo: "Lendo", lido: "Lido", desejo: "Desejo" }[i.status] || ""}${i.favorito ? " ♥" : ""}</span>
+    </button>`;
+}
+
+// Um volume que falta: tocar adiciona (ou marca, no modo "Marcar vários")
+function cardVolumeFaltando(v) {
+  const marcado = volumesMarcados.has(v);
+  return `
+    <button type="button" class="vol-card falta ${marcado ? "marcado" : ""}" data-add-vol="${v}"
+      ${marcandoVolumes ? `data-num="${v}"` : ""} title="Adicionar o volume ${v}">
+      <div class="vol-capa">+</div>
+      ${marcandoVolumes ? `<span class="marca-vol" aria-hidden="true">✓</span>` : ""}
+      <span class="vol-num">Vol. ${v}</span>
+      <span class="vol-status">falta</span>
     </button>`;
 }
 
 function abrirColecao(chave, manterRolagem = false) {
-  if (chave !== colecaoAtual && !manterRolagem) modoColecao = "";
+  if (chave !== colecaoAtual && !manterRolagem) { modoColecao = ""; marcandoVolumes = false; volumesMarcados.clear(); }
   const s = calcularSeries().find(x => x.chave === chave);
   if (!s) { if ($("colecao").open) $("colecao").close(); return; }
   colecaoAtual = chave;
@@ -25,7 +46,6 @@ function abrirColecao(chave, manterRolagem = false) {
   const unicos = (lista) => [...new Set(lista.map(x => (x || "").trim()).filter(Boolean))];
   const autores = unicos(s.itens.flatMap(i => (i.autor || "").split(",")));
   const editoras = unicos(s.itens.map(i => i.editora));
-  const tags = unicos(s.itens.flatMap(i => i.tags || []));
   const generos = unicos(s.itens.flatMap(i => i.generos || []));
   const notas = s.itens.map(i => i.nota).filter(Boolean);
   const media = notas.length ? notas.reduce((a, b) => a + b, 0) / notas.length : 0;
@@ -42,15 +62,14 @@ function abrirColecao(chave, manterRolagem = false) {
   const blocos = [];
   for (let v = 1; v <= s.total; v++) {
     const doVolume = s.itens.filter(i => i.volume === v);
-    if (doVolume.length) { doVolume.forEach(i => blocos.push(cardVolume(i))); continue; }
-    blocos.push(`
-      <div class="vol-card falta">
-        <div class="vol-capa">Vol. ${v}</div>
-        <b>Volume ${v}</b>
-        <button type="button" class="btn" data-add-vol="${v}">+ Adicionar</button>
-      </div>`);
+    if (doVolume.length) doVolume.forEach(i => blocos.push(cardVolume(i)));
+    else blocos.push(cardVolumeFaltando(v));
   }
   s.itens.filter(i => !(i.volume > 0)).forEach(i => blocos.push(cardVolume(i)));   // sem número
+
+  const resumo = [`<b>${s.tenho.length} de ${s.total || "?"}</b>`, `${lidos} ${lidos === 1 ? "lido" : "lidos"}`];
+  if (s.faltam.length) resumo.push(`faltam ${faixas(s.faltam)}`); else resumo.push("completa");
+  if (media) resumo.push(`★ ${media.toFixed(1).replace(".", ",")}`);
 
   $("colecaoConteudo").innerHTML = `
     <div class="col-topo">
@@ -60,44 +79,104 @@ function abrirColecao(chave, manterRolagem = false) {
           ${s.capa ? `<img src="${escapar(s.capa)}" alt="Capa de ${escapar(s.nome)}" onerror="this.remove()">` : ""}</div>
         <div>
           <h2 id="colTitulo">${escapar(s.nome)}</h2>
-          ${autores.length ? `<p style="margin:6px 0">Obra de: ${autores.map(a => link("autor", a)).join(", ")}</p>` : ""}
-          <div class="selos">
-            <span class="selo">${TIPOS[s.tipo]}</span>
-            ${editoras.map(e => `<span class="selo">${link("editora", e)}</span>`).join("")}
-            ${media ? `<span class="selo estrelas">★ ${media.toFixed(1).replace(".", ",")}</span>` : ""}
-            ${generos.map(g => `<span class="selo">${link("genero", g)}</span>`).join("")}
-            ${tags.map(t => `<span class="selo">${escapar(t)}</span>`).join("")}
-          </div>
+          <p>${[autores.length ? listaAutores(autores, a => link("autor", a)) : "", editoras.map(e => link("editora", e)).join(", ")]
+              .filter(Boolean).join(" · ")}</p>
           <div class="barra grande"><i style="width:${pct}%"></i></div>
-          <p class="dica"><b>${s.tenho.length} de ${s.total || "?"} volumes</b> adquiridos (${pct}%) · ${lidos} lidos
-            ${s.faltam.length ? ` · faltam: ${faixas(s.faltam)}` : " · ✔ coleção completa"}
-            ${s.desejo.length ? ` · ⭐ desejo: ${faixas(s.desejo)}` : ""}</p>
+          <p class="col-resumo">${resumo.join(" · ")}</p>
         </div>
       </div>
     </div>
     <div class="col-corpo">
-      ${sinopse ? `<p class="sinopse">${escapar(sinopse)}</p>` : ""}
+      ${sinopse ? `<p class="sinopse" data-col-acao="sinopse" title="Toque para ler tudo">${escapar(sinopse)}</p>` : ""}
+      ${generos.length ? `<div class="generos">${generos.map(g =>
+        `<button type="button" class="genero" data-filtrar-campo="genero" data-filtrar-valor="${escapar(g)}">${escapar(g)}</button>`).join("")}</div>` : ""}
       <div class="col-controles">
-        <label>Total de volumes da coleção:
-          <input id="colTotal" type="number" min="1" value="${s.total || ""}" aria-label="Total de volumes"></label>
-        <button type="button" class="btn principal" data-col-acao="proximo">+ Adicionar volume ${proximo}</button>
-        <button type="button" class="btn" data-col-acao="grade">Ver na grade</button>
-        <button type="button" class="btn" data-col-acao="renomear">✏️ Renomear</button>
-        <button type="button" class="btn" data-col-acao="juntar">🔗 Juntar com…</button>
+        <button type="button" class="btn principal" data-col-acao="proximo">+ Volume ${proximo}</button>
+        <button type="button" class="btn" data-col-acao="marcar" aria-pressed="${marcandoVolumes}">☑️ Marcar vários</button>
+        <span class="espaco"></span>
+        <details class="menu col-menu">
+          <summary class="btn-icone" aria-label="Mais opções da coleção" title="Mais opções">⋯</summary>
+          <div class="menu-lista">
+            <button type="button" data-col-acao="total">🔢 Total de volumes (${s.total || "?"})</button>
+            <button type="button" data-col-acao="renomear">✏️ Renomear coleção</button>
+            <button type="button" data-col-acao="juntar">🔗 Juntar com outra coleção</button>
+            <button type="button" data-col-acao="grade">📚 Ver volumes na estante</button>
+          </div>
+        </details>
       </div>
       ${blocoEdicaoColecao(s)}
-      <h3>Volumes</h3>
       <div class="vol-grade">${blocos.join("")}</div>
     </div>
+    ${marcandoVolumes ? barraMarcar(s) : `
     <div class="ficha-rodape">
-      <span class="dica" style="margin-right:auto">Clique num volume para abrir a ficha.</span>
+      <span class="dica" style="margin:0 auto 0 0">Toque num volume para abrir · no + para adicionar.</span>
       <button type="button" class="btn" data-col-acao="fechar">Fechar</button>
-    </div>`;
+    </div>`}`;
 
   const painel = $("colecao");
   const rolagem = painel.scrollTop;
   if (!painel.open) painel.showModal();
   painel.scrollTop = manterRolagem ? rolagem : 0;
+}
+
+/* ---- Marcar vários volumes de uma vez ----
+   Ex.: "tenho do 1 ao 12" ou "li do 1 ao 5". Volumes que faltam e são
+   marcados como "Tenho/Lido/Desejo" viram itens novos na estante. */
+function barraMarcar(s) {
+  const n = volumesMarcados.size;
+  return `
+    <div class="barra-marcar">
+      <div class="faixa-sel">Do <input id="marcarDe" type="number" min="1" value="1" aria-label="Do volume">
+        ao <input id="marcarAte" type="number" min="1" value="${s.total || 1}" aria-label="Até o volume">
+        <button type="button" class="btn" data-col-acao="marcarFaixa">Marcar</button>
+        <button type="button" class="link" data-col-acao="marcarNenhum">limpar</button></div>
+      <b>${n === 1 ? "1 marcado" : n + " marcados"}</b>
+      <button type="button" class="btn" data-aplicar="tenho">📦 Tenho</button>
+      <button type="button" class="btn" data-aplicar="lido">✅ Lido</button>
+      <button type="button" class="btn" data-aplicar="desejo">⭐ Desejo</button>
+      <button type="button" class="btn" data-col-acao="marcar">Cancelar</button>
+    </div>`;
+}
+
+async function aplicarMarcados(s, status) {
+  if (!volumesMarcados.size) return avisar("Marque pelo menos um volume.");
+  const antigos = [], novos = [], criados = [];
+  const base = presetVolume(s, 0);
+  for (const v of [...volumesMarcados].sort((a, b) => a - b)) {
+    const doVolume = s.itens.filter(i => i.volume === v);
+    if (doVolume.length) {
+      for (const i of doVolume) {
+        if (i.status === status) continue;
+        antigos.push({ ...i });
+        novos.push({ ...i, ...mudancasDeStatus(i, status) });
+      }
+    } else {
+      // volume que faltava: cria o item já com os dados da coleção
+      criados.push({
+        id: novoId(), titulo: `${s.nome} ${v}`, tipo: base.tipo, serie: s.nome, volume: v,
+        totalSerie: s.total > 1 ? s.total : null, autor: base.autor, editora: base.editora,
+        status, nota: 0, tags: [], generos: [], capa: "", favorito: false, criadoEm: Date.now() + v,
+        origem: { titulo: "manual", serie: "manual", volume: "manual" },
+      });
+    }
+  }
+  if (!novos.length && !criados.length) return avisar("Esses volumes já estavam assim.");
+  for (const item of [...novos, ...criados]) await bd.salvar(item);
+  marcandoVolumes = false;
+  volumesMarcados.clear();
+  await recarregar();
+  const partes = [];
+  if (novos.length) partes.push(`${novos.length} ${novos.length === 1 ? "atualizado" : "atualizados"}`);
+  if (criados.length) partes.push(`${criados.length} ${criados.length === 1 ? "adicionado" : "adicionados"}`);
+  avisar(`Volumes: ${partes.join(", ")}.`, {
+    texto: "Desfazer",
+    acao: async () => {
+      for (const i of antigos) await bd.salvar(i);
+      for (const i of criados) await bd.apagar(i.id);
+      await recarregar();
+      avisar("Desfeito.");
+    },
+  });
 }
 
 /* ---- Renomear e juntar coleções ----
@@ -120,8 +199,14 @@ function parecidas(a, b) {
 }
 
 function blocoEdicaoColecao(s) {
+  if (modoColecao === "total") return `
+    <div class="col-edicao">
+      <label>Total de volumes da coleção: <input id="colTotal" type="number" min="1" value="${s.total || ""}" aria-label="Total de volumes"></label>
+      <button type="button" class="btn" data-col-acao="cancelarEdicao">Pronto</button>
+      <span class="dica" style="margin:0">Vale para todos os volumes. Os que faltam aparecem com +.</span>
+    </div>`;
   if (modoColecao === "renomear") return `
-    <div class="col-controles col-edicao">
+    <div class="col-edicao">
       <label>Novo nome: <input id="colNovoNome" value="${escapar(s.nome)}" aria-label="Novo nome da coleção"></label>
       <button type="button" class="btn principal" data-col-acao="salvarNome">Salvar</button>
       <button type="button" class="btn" data-col-acao="cancelarEdicao">Cancelar</button>
@@ -132,7 +217,7 @@ function blocoEdicaoColecao(s) {
       .sort((a, b) => (parecidas(s, b) - parecidas(s, a)) || a.nome.localeCompare(b.nome, "pt-BR"));
     if (!outras.length) return `<p class="dica">Não há outra coleção para juntar.</p>`;
     return `
-      <div class="col-controles col-edicao">
+      <div class="col-edicao">
         <label>Juntar com:
           <select id="colJuntarCom">${outras.map(x =>
             `<option value="${escapar(x.chave)}">${parecidas(s, x) ? "⭐ " : ""}${escapar(x.nome)} (${x.itens.length})</option>`).join("")}</select></label>
@@ -178,6 +263,19 @@ $("colecao").addEventListener("click", async (e) => {
   const s = calcularSeries().find(x => x.chave === colecaoAtual);
   if (!s) return;
 
+  // menu ⋯ da coleção: fecha depois de escolher
+  if (e.target.closest(".col-menu .menu-lista button")) e.target.closest("details").removeAttribute("open");
+
+  // modo "Marcar vários": tocar num volume marca/desmarca
+  const marcar = e.target.closest("[data-num]");
+  if (marcar && marcandoVolumes) {
+    const n = Number(marcar.dataset.num);
+    volumesMarcados.has(n) ? volumesMarcados.delete(n) : volumesMarcados.add(n);
+    return abrirColecao(s.chave, true);
+  }
+  const aplicar = e.target.closest("[data-aplicar]");
+  if (aplicar) return aplicarMarcados(s, aplicar.dataset.aplicar);
+
   const vol = e.target.closest("[data-vol-abrir]");
   if (vol) return abrirFicha(vol.dataset.volAbrir);                 // a ficha abre por cima
 
@@ -194,6 +292,25 @@ $("colecao").addEventListener("click", async (e) => {
     abrirFormulario(null, presetVolume(s, semItem[0] || s.total + 1));
   }
   if (acao === "grade") { $("colecao").close(); abrirSerie(s.chave); }
+  if (acao === "sinopse") e.target.closest(".sinopse").classList.toggle("aberta");
+  if (acao === "marcar") {
+    marcandoVolumes = !marcandoVolumes;
+    volumesMarcados.clear();
+    return abrirColecao(s.chave, true);
+  }
+  if (acao === "marcarNenhum") { volumesMarcados.clear(); return abrirColecao(s.chave, true); }
+  if (acao === "marcarFaixa") {
+    const de = Math.max(1, Number($("marcarDe").value) || 1);
+    const ate = Math.max(de, Number($("marcarAte").value) || de);
+    if (ate - de > 500) return avisar("Escolha uma faixa menor (até 500 volumes).");
+    for (let v = de; v <= ate; v++) volumesMarcados.add(v);
+    return abrirColecao(s.chave, true);
+  }
+  if (acao === "total") {
+    modoColecao = modoColecao === "total" ? "" : "total";
+    abrirColecao(s.chave, true);
+    $("colTotal")?.select();
+  }
   if (acao === "renomear" || acao === "juntar") {
     modoColecao = modoColecao === acao ? "" : acao;     // clicar de novo fecha
     abrirColecao(s.chave, true);
@@ -284,4 +401,11 @@ $("grade").addEventListener("click", async (e) => {
   }
   const abrir = e.target.closest("[data-abrir-item]");
   if (abrir) abrirFicha(abrir.dataset.abrirItem);
+});
+
+// ao fechar o painel, desliga o modo "Marcar vários"
+$("colecao").addEventListener("close", () => {
+  marcandoVolumes = false;
+  volumesMarcados.clear();
+  modoColecao = "";
 });
