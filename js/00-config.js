@@ -14,3 +14,5 @@ const NUVEM_CONFIG = {
   url: "https://wpvlpqpgunvupqfdkhbe.supabase.co",
   chave: "sb_publishable_ehZ0Rdk1YyMZx1DpI58_Mw_EbpbGml8",
 };
+
+const GOOGLE_BOOKS_CHAVE = "AIzaSyC9M_7uEdQa-0pbXLB2_VKTAzt0WqPwkzA";
