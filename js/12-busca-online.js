@@ -9,6 +9,25 @@
    tudo para um formato único: { titulo, autor, editora, ano, ... }.
 ------------------------------------------------------------------ */
 const GOOGLE_BOOKS = "https://www.googleapis.com/books/v1/volumes";
+
+// Chave opcional da API do Google Books (em js/00-config.js: const GOOGLE_BOOKS_CHAVE = "AIza...").
+// Ela não muda os dados, só garante mais consultas por dia (1.000 no plano grátis).
+// Se a chave der erro (ex.: site não autorizado nela), consultamos sem ela.
+const chaveGoogle = () => (typeof GOOGLE_BOOKS_CHAVE === "string" ? GOOGLE_BOOKS_CHAVE.trim() : "");
+async function consultarGoogle(parametros) {
+  const url = `${GOOGLE_BOOKS}?${parametros}`;
+  const chave = chaveGoogle();
+  if (!chave) return buscarJSON(url);
+  try {
+    return await buscarJSON(`${url}&key=${encodeURIComponent(chave)}`);
+  } catch (erro) {
+    if (/HTTP (400|403)/.test(erro.message)) {
+      console.warn("Chave do Google Books recusada; consultando sem ela.", erro);
+      return buscarJSON(url);
+    }
+    throw erro;
+  }
+}
 let resultadosAtuais = [];
 let numeroBusca = 0;   // cada busca ganha um número; respostas antigas são ignoradas
 
@@ -136,15 +155,26 @@ function imagemExiste(url) {
   });
 }
 
+function nomeFonteCapa(url) {
+  return /amazon/.test(url) ? "Amazon" : /openlibrary/.test(url) ? "Open Library" : "Google Books";
+}
+
 async function acharCapa(isbn) {
   if (!isbn) return "";
   try {
-    const dados = await buscarJSON(`${GOOGLE_BOOKS}?q=isbn:${isbn}`);
+    const dados = await consultarGoogle(`q=isbn:${isbn}`);
     const comCapa = (dados.items || []).map(deGoogle).find(r => r.capa);
     if (comCapa) return comCapa.capa;
   } catch {}
   const openLibrary = `https://covers.openlibrary.org/b/isbn/${isbn}-L.jpg?default=false`;
   if (await imagemExiste(openLibrary)) return openLibrary;
+  // Amazon: a imagem pelo ISBN de 10 dígitos. Quando não tem capa, ela devolve
+  // uma imagem de 1×1 pixel, que o imagemExiste() já descarta.
+  const isbn10 = isbn.length === 13 ? isbn13para10(isbn) : isbn;
+  if (isbn10) {
+    const amazon = `https://images-na.ssl-images-amazon.com/images/P/${isbn10}.01.LZZZZZZZ.jpg`;
+    if (await imagemExiste(amazon)) return amazon;
+  }
   return "";
 }
 
@@ -212,7 +242,7 @@ async function buscarPorISBN(isbn) {
   const isbn10 = isbn.length === 10 ? isbn : isbn13para10(isbn);
 
   const google = async (consulta) => {
-    const dados = await buscarJSON(`${GOOGLE_BOOKS}?q=${encodeURIComponent(consulta)}`);
+    const dados = await consultarGoogle(`q=${encodeURIComponent(consulta)}`);
     return (dados.items || []).map(deGoogle);
   };
   const brasil = async (provedor) => {
@@ -252,7 +282,7 @@ async function buscarPorISBN(isbn) {
   r.isbn = isbn13 || r.isbn || isbn;                     // guardamos sempre o de 13 dígitos
   if (!r.capa) {
     r.capa = await acharCapa(isbn13 || isbn);
-    if (r.capa) { r.fontes.capa = "Google Books / Open Library"; }
+    if (r.capa) r.fontes.capa = nomeFonteCapa(r.capa);
   }
   return [r];
 }
@@ -265,7 +295,7 @@ async function buscarPorTexto(texto) {
     printType: "books",
     maxResults: "12",
   });
-  const dados = await buscarJSON(`${GOOGLE_BOOKS}?${parametros}`);
+  const dados = await consultarGoogle(parametros);
   return (dados.items || []).map(deGoogle);
 }
 
@@ -396,7 +426,18 @@ async function buscarOnline() {
           <a href="https://www.amazon.com.br/s?k=${q}" target="_blank" rel="noopener">Amazon ↗</a> ·
           <a href="https://www.google.com/search?q=${q}" target="_blank" rel="noopener">Google ↗</a> ·
           <a href="https://www.skoob.com.br/livro/lista/busca:${q}/" target="_blank" rel="noopener">Skoob ↗</a>
-        </p>${sugestao}`;
+        </p>${sugestao}<p class="dica" id="capaSoAmazon"></p>`;
+      // a capa de uma busca anterior não vale para este ISBN
+      if (capaOrigem === "online") { capaAtual = ""; capaOrigem = ""; mostrarPrevia(); }
+      // mesmo sem os dados, a capa às vezes existe (Amazon, Open Library…)
+      if (!capaAtual) acharCapa(isbn).then(capa => {
+        if (!capa || minhaBusca !== numeroBusca || !$("janela").open || capaAtual) return;
+        capaAtual = capa;
+        capaOrigem = "online";
+        mostrarPrevia();
+        const aviso = $("capaSoAmazon");
+        if (aviso) aviso.textContent = `🖼️ Achei a capa (${nomeFonteCapa(capa)}). Confira se é a edição certa.`;
+      });
     } else if (lista.length === 0) {
       caixa.innerHTML = "<p>Nada encontrado. Tente outras palavras, ou só o título principal.</p>";
     } else if (isbn && lista.length === 1) {

@@ -21,6 +21,22 @@ Com a **nuvem (Supabase)** configurada, o botão **☁️ Entrar** deixa a mesma
 A publishable key pode ficar no site: quem protege os dados são as regras RLS (cada conta só vê os próprios itens).
 Nunca coloque a *secret key* no site.
 
+## Chave do Google Books (opcional)
+
+Sem chave a busca funciona normalmente. A chave garante 1.000 consultas por dia
+(útil para "Completar dados" e "Procurar capas" em muitos itens). Ela **não** traz dados novos.
+
+1. Entre em console.cloud.google.com e crie um projeto (ex.: `minha-estante`).
+2. **APIs e serviços → Biblioteca** → procure **Books API** → **Ativar**.
+3. **APIs e serviços → Credenciais → Criar credenciais → Chave de API**.
+4. Clique na chave para editar:
+   - *Restrições de aplicativo*: **Sites** → adicione `https://SEU-USUARIO.github.io/*`
+   - *Restrições de API*: escolha **Books API** → **Salvar**.
+5. No fim do `js/00-config.js`, coloque: `const GOOGLE_BOOKS_CHAVE = "AIza...";`
+
+Se a chave for recusada (por exemplo, abrindo o `index.html` direto do computador),
+o app consulta sem ela automaticamente.
+
 ## Funções
 
 - Cadastro com busca online por ISBN ou título (BrasilAPI, Google Books e Open Library, juntando os dados)
@@ -43,6 +59,7 @@ Nunca coloque a *secret key* no site.
 - **Capas**: procura capas que faltam; as dos volumes que você ainda não tem aparecem em preto e branco
   e ficam coloridas quando você cadastra o volume
 - **Próximo lançamento** de cada coleção, com lembrete no dia
+- **Capas pela Amazon**: quando nenhuma base tem a capa, o app tenta a imagem da Amazon pelo ISBN
 - **Editora pelo ISBN**: sugere editora e tipo pelo começo do ISBN, comparando com os seus itens
 - Backup (.json), CSV e atalhos de teclado (aperte `?`)
 
