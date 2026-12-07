@@ -279,6 +279,13 @@ function adivinharTipo(r) {
 }
 
 // "One Piece - Vol. 12" → { serie: "One Piece", volume: 12 }
+// Se o nome da série que veio da internet parece com uma coleção que você já tem
+// (ex.: "Coleção Carl Barks Definitiva" ≈ "Coleção Carl Barks"), usa o SEU nome.
+function colecaoParecida(serie) {
+  if (!serie) return null;
+  return calcularSeries().find(s => parecidas({ nome: serie }, s)) || null;
+}
+
 function separarVolume(titulo) {
   const m = titulo.match(/^(.*?)[\s\-–:,]*(?:vol(?:ume)?\.?|n[º°o.]|#|edi[çc][ãa]o)\s*(\d+)\b/i)
          || titulo.match(/^(.*\D)\s+(\d{1,3})$/);
@@ -297,7 +304,16 @@ function preencher(r) {
   fonteAtual = r.fonte;
   por("titulo", r.titulo);
   por("tipo", adivinharTipo(r), "titulo");
-  if (vol) { por("serie", vol.serie, "titulo"); por("volume", vol.volume, "titulo"); }
+  if (colecaoFixa) {
+    // aberto pelo "+" de um volume da coleção: série e volume continuam os da coleção
+    d.serie.value = colecaoFixa.serie;
+    d.volume.value = colecaoFixa.volume ?? "";
+  } else if (vol) {
+    const existente = colecaoParecida(vol.serie);
+    por("serie", existente ? existente.nome : vol.serie, "titulo");
+    por("volume", vol.volume, "titulo");
+    if (existente && existente.total && !d.totalSerie.value) d.totalSerie.value = existente.total;
+  }
   if (r.autor) por("autor", r.autor);
   if (r.editora) por("editora", r.editora);
   if (r.ano) por("ano", r.ano);
@@ -326,7 +342,12 @@ function itemDoResultado(r, status = "tenho") {
   const vol = separarVolume(r.titulo);
   por("titulo", r.titulo);
   por("tipo", adivinharTipo(r), "titulo");
-  if (vol) { por("serie", vol.serie, "titulo"); por("volume", vol.volume, "titulo"); }
+  if (vol) {
+    const existente = colecaoParecida(vol.serie);
+    por("serie", existente ? existente.nome : vol.serie, "titulo");
+    por("volume", vol.volume, "titulo");
+    if (existente && existente.total) item.totalSerie = existente.total;
+  }
   for (const c of ["autor", "editora", "ano", "paginas", "capa", "generos"]) por(c, r[c]);
   por("isbn", r.isbn, "titulo");
   por("obs", (r.sinopse || "").slice(0, 600), "sinopse");

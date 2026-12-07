@@ -13,6 +13,7 @@ function abrirFormulario(item, preset = null) {
   ignorarDuplicado = false;
   $("avisoDuplicado").hidden = true;
   editandoId = item ? item.id : null;
+  colecaoFixa = !item && preset && preset.serie ? { serie: preset.serie, volume: preset.volume } : null;
   capaAtual = item?.capa || "";
   $("tituloJanela").textContent = item ? "Editar item" : "Novo item";
 
@@ -104,6 +105,7 @@ $("previa").addEventListener("click", (e) => {
    Ao salvar, guardamos item.origem = { autor: "online", preco: "manual", ... } */
 const CAMPOS_ORIGEM = ["tipo", "titulo", "serie", "volume", "autor", "editora", "ano", "paginas", "isbn", "obs", "generos"];
 let capaOrigem = "";      // "online", "manual" ou ""
+let colecaoFixa = null;  // formulário aberto pelo "+" de um volume: { serie, volume }
 let fonteAtual = "";      // de onde vieram os dados online (ex.: "BrasilAPI (cbl)")
 
 let fontesCampos = {};    // de qual fonte veio cada campo online
