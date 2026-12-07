@@ -33,8 +33,11 @@ function abrirFormulario(item, preset = null) {
     }
   } else if (preset) {
     for (const [campo, valor] of Object.entries(preset)) {
+      if (campo === "capaSugerida") continue;
       if (form.elements[campo] && valor !== undefined && valor !== null) form.elements[campo].value = valor;
     }
+    // capa já encontrada para esse volume da coleção
+    if (preset.capaSugerida) { capaAtual = preset.capaSugerida; capaOrigem = "online"; }
   }
   atualizarLegenda();
   mostrarSugestoesTags();

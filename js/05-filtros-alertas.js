@@ -64,6 +64,7 @@ function desenharAlertas() {
       </div>`);
   }
 
+  alertas.push(...alertasLancamento());      // lembretes de lançamento (18-colecoes-extra.js)
   $("alertas").innerHTML = alertas.join("");
 }
 

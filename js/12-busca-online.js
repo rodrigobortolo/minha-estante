@@ -307,6 +307,7 @@ function preencher(r) {
   if ((r.generos || []).length) por("generos", r.generos.join(", "));
   if (r.capa) fontesCampos.capa = fonteDe("capa");
   if (r.capa) { capaAtual = r.capa; capaOrigem = "online"; mostrarPrevia(); }
+  if (!r.editora && r.isbn) aplicarSugestaoISBN(r.isbn);
   atualizarLegenda();
   avisar("Dados preenchidos via " + r.fonte + ". Confira antes de salvar!");
   checarDuplicado();
@@ -366,6 +367,7 @@ async function buscarOnline() {
       // e oferecemos atalhos para achar os dados e preencher à mão.
       form.elements.isbn.value = isbn;
       const q = encodeURIComponent(isbn);
+      const sugestao = aplicarSugestaoISBN(isbn);   // editora pelo começo do ISBN (18-colecoes-extra.js)
       caixa.innerHTML = `
         <p>Não achei o ISBN <b>${isbn}</b> nas bases gratuitas (BrasilAPI, Google Books e Open Library).
         Já coloquei o número no campo ISBN. Veja os dados e preencha o resto:</p>
@@ -373,7 +375,7 @@ async function buscarOnline() {
           <a href="https://www.amazon.com.br/s?k=${q}" target="_blank" rel="noopener">Amazon ↗</a> ·
           <a href="https://www.google.com/search?q=${q}" target="_blank" rel="noopener">Google ↗</a> ·
           <a href="https://www.skoob.com.br/livro/lista/busca:${q}/" target="_blank" rel="noopener">Skoob ↗</a>
-        </p>`;
+        </p>${sugestao}`;
     } else if (lista.length === 0) {
       caixa.innerHTML = "<p>Nada encontrado. Tente outras palavras, ou só o título principal.</p>";
     } else if (isbn && lista.length === 1) {

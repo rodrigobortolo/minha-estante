@@ -38,6 +38,12 @@ Nunca coloque a *secret key* no site.
   e aviso para agrupar volumes que ficaram fora da coleção
 - **Excel (.xlsx)**: exporte, edite no Excel e importe de volta. A coluna "ID (não altere)"
   faz a importação ATUALIZAR os itens existentes em vez de duplicar; linhas novas sem ID viram itens novos
+- **Nova coleção**: cria a coleção (ex.: Vagabond, 37 volumes) e marca de uma vez quais você tem, leu ou deseja
+- **Mapa das coleções**: números coloridos por coleção (tenho / lendo / lido / desejo / falta), pronto para **imprimir** em A4
+- **Capas**: procura capas que faltam; as dos volumes que você ainda não tem aparecem em preto e branco
+  e ficam coloridas quando você cadastra o volume
+- **Próximo lançamento** de cada coleção, com lembrete no dia
+- **Editora pelo ISBN**: sugere editora e tipo pelo começo do ISBN, comparando com os seus itens
 - Backup (.json), CSV e atalhos de teclado (aperte `?`)
 
 ## Estrutura
@@ -63,6 +69,7 @@ js/14-inicio.js               início: escolhe o banco e carrega os dados
 js/15-camera.js               leitor de código de barras (câmera)
 js/16-nuvem.js                login e sincronização com o Supabase
 js/17-app.js                  app instalável (registra o service worker)
+js/18-colecoes-extra.js       mapa e impressão, nova coleção, capas, lançamentos, editora pelo ISBN
 sw.js                         service worker: guarda os arquivos para abrir offline
 manifest.webmanifest          nome, ícones e cores do app
 icones/                       ícones do app

@@ -611,3 +611,72 @@ body.selecionando #aviso { bottom: calc(150px + env(safe-area-inset-bottom)); }
   body.selecionando #aviso { bottom: 100px; }
   dialog h2 { padding: 16px 22px; }
 }
+
+/* ---------- 20. COLEÇÕES: BARRA, MAPA E IMPRESSÃO ---------- */
+.col-barra { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 4px; }
+.col-barra select { min-height: 38px; border: 1px solid var(--borda); border-radius: 10px; background: var(--papel); color: var(--tinta); padding: 0 8px; font: inherit; font-size: 14px; }
+.col-barra .espaco { flex: 1; }
+
+/* capas de volumes que você ainda não tem: preto e branco */
+.sem-ter img { filter: grayscale(1); opacity: .55; }
+
+.mapa { grid-column: 1 / -1; }
+.so-impressao { display: none; }
+.m-legenda { display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: center; font-size: 13px; color: var(--suave); margin-bottom: 12px; }
+.m-legenda span { display: inline-flex; align-items: center; gap: 5px; }
+.m-legenda i.m-cel { width: 20px; height: 16px; font-style: normal; font-size: 10px; cursor: default; }
+.m-legenda .m-total { margin-left: auto; color: var(--tinta); font-weight: 500; }
+.m-blocos { display: grid; gap: 14px 16px; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); align-items: start; }
+.m-bloco { min-width: 0; }
+.m-topo { all: unset; box-sizing: border-box; width: 100%; display: flex; justify-content: space-between; gap: 8px; align-items: center;
+  padding: 5px 10px; background: #12a37f; color: #fff; font-size: 13px; border-radius: 6px 6px 0 0; cursor: pointer; }
+.m-topo b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-transform: uppercase; letter-spacing: .02em; }
+.m-topo span { font-size: 12px; opacity: .9; white-space: nowrap; }
+.m-topo.completa { background: #6b6b6b; }
+.m-topo:focus-visible { outline: 2px solid var(--acento); outline-offset: 2px; }
+.m-grade { display: grid; grid-template-columns: repeat(10, minmax(0, 1fr)); gap: 2px; padding-top: 2px; }
+.m-cel { all: unset; box-sizing: border-box; display: grid; place-items: center; height: 26px; border-radius: 3px;
+  font-size: 12px; font-weight: 500; cursor: pointer; font-variant-numeric: tabular-nums; }
+.m-cel:focus-visible { outline: 2px solid var(--acento); }
+.m-tenho  { background: #5db7f0; color: #0b2a44; }
+.m-lido   { background: #86dfa8; color: #0c3a22; }
+.m-lendo  { background: #c2b6ff; color: #241a5c; }
+.m-desejo { background: #ffe08a; color: #5a4300; }
+.m-falta  { background: transparent; color: #d93b3b; border: 1px solid var(--borda); }
+.m-obs { margin: 3px 0 0; font-size: 12px; color: var(--suave); }
+.m-cel.mini { display: inline-block; height: auto; padding: 0 6px; font-size: 12px; cursor: default; }
+.m-cel.ja { opacity: .4; cursor: default; }
+
+@media print {
+  @page { size: A4; margin: 8mm; }
+  body { background: #fff !important; color: #000 !important; padding: 0 !important; }
+  body > :not(main) { display: none !important; }
+  main { padding: 0 !important; margin: 0 !important; max-width: none !important; }
+  #grade { display: block !important; }
+  .col-barra, .vazio { display: none !important; }
+  .so-impressao { display: block; font-size: 13pt; margin: 0 0 3mm; color: #000; }
+  .mapa, .mapa * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .m-legenda { color: #333; font-size: 8pt; margin-bottom: 3mm; }
+  .m-legenda .m-total { color: #000; }
+  .m-blocos { display: block; columns: 3; column-gap: 5mm; }
+  .m-bloco { break-inside: avoid; margin-bottom: 3mm; }
+  .m-topo { font-size: 7.5pt; padding: .8mm 2mm; }
+  .m-topo span { font-size: 7pt; }
+  .m-grade { gap: .4mm; padding-top: .4mm; }
+  .m-cel { height: 4.6mm; font-size: 7pt; border-radius: .6mm; }
+  .m-falta { background: #fff; border-color: #ccc; }
+  .m-obs { font-size: 6.5pt; color: #444; }
+}
+
+/* ---------- 21. NOVA COLEÇÃO ---------- */
+.form-dialogo { display: flex; flex-direction: column; max-height: calc(100dvh - 16px); }
+@media (max-width: 759px) { .form-dialogo { max-height: 92dvh; } }
+.nc-nome { display: flex; gap: 8px; align-items: flex-end; }
+.nc-nome label { flex: 1; }
+.nc-rotulo { font-size: 14px; }
+.nc-faixa { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; font-size: 14px; margin-bottom: 8px; }
+.form .nc-faixa input { width: 4.5em; min-height: 36px; }
+.form .nc-faixa select { width: auto; min-height: 36px; }
+.nc-volumes .m-cel { height: 34px; font-size: 13px; }
+.aviso-existe { background: var(--acento-suave); color: var(--tinta); padding: 8px 10px; border-radius: 8px; margin: 0; font-size: 13px; }
+.vol-capa.sem-ter, .capa.sem-ter { background: var(--papel-2); }

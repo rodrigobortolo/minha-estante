@@ -39,24 +39,29 @@ function calcularSeries() {
     for (let v = 1; v <= s.total; v++) if (!s.tenho.includes(v)) s.faltam.push(v);
     s.tipo = s.itens[0].tipo;
     s.capa = (s.itens.find(i => i.capa) || {}).capa || "";
+    // capas guardadas dos volumes que você ainda não tem (veja 18-colecoes-extra.js)
+    s.capasVolumes = Object.assign({}, ...s.itens.map(i => i.capasVolumes || {}));
+    s.lancamento = (s.itens.find(i => i.proximoLancamento) || {}).proximoLancamento || null;
     return s;
   }).sort((a, b) => a.nome.localeCompare(b.nome, "pt-BR"));
 }
 
 function desenharSeries() {
-  const termo = $("busca").value.trim().toLowerCase();
-  const series = calcularSeries().filter(s =>
-    (!filtroTipo || s.tipo === filtroTipo) &&
-    (!termo || s.nome.toLowerCase().includes(termo)));
+  const series = seriesDoMapa();      // filtros da barra (18-colecoes-extra.js)
+  const barra = barraColecoes(series.length);
 
   if (series.length === 0) {
-    $("grade").innerHTML = `<div class="vazio" style="grid-column:1/-1">
-      <strong>Nenhuma série</strong>Preencha o campo <b>Série / coleção</b> e o
-      <b>Volume</b> dos itens para agrupá-los aqui.</div>`;
+    $("grade").innerHTML = barra + `<div class="vazio" style="grid-column:1/-1">
+      <strong>Nenhuma coleção aqui</strong>Use <b>+ Nova coleção</b> para criar uma e marcar
+      os volumes que você tem, ou preencha <b>Série</b> e <b>Volume</b> nos itens.</div>`;
+    return;
+  }
+  if (modoColecoes === "mapa") {
+    $("grade").innerHTML = barra + desenharMapa(series);
     return;
   }
 
-  $("grade").innerHTML = series.map(s => {
+  $("grade").innerHTML = barra + series.map(s => {
     const pct = s.total ? Math.round(s.tenho.length / s.total * 100) : 100;
     const capa = `<span class="texto-capa">${escapar(s.nome)}</span>` +
       (s.capa ? `<img src="${escapar(s.capa)}" alt="" loading="lazy" onerror="this.remove()">` : "");

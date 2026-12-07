@@ -142,7 +142,7 @@ function cardItem(i) {
     return `
       <article class="card ${selecionados.has(i.id) ? "selecionado" : ""}" data-abrir="${i.id}" tabindex="0"
         ${selecionando ? `aria-pressed="${selecionados.has(i.id)}"` : ""}>
-        <div class="capa t-${i.tipo}">
+        <div class="capa t-${i.tipo} ${i.status === "desejo" ? "sem-ter" : ""}">
           ${i.volume ? `<span class="selo-vol">#${escapar(i.volume)}</span>` : ""}${capa}
           ${selecionando ? `<span class="marca-sel" aria-hidden="true">✓</span>` : ""}
           <button class="fav ${i.favorito ? "on" : ""}" data-fav="${i.id}"

@@ -12,10 +12,11 @@ function cardVolume(i) {
   const principal = i.titulo.split(": ")[0];
   const num = i.volume > 0 ? i.volume : null;
   const marcado = num && volumesMarcados.has(num);
+  const semTer = i.status === "desejo" ? "sem-ter" : "";   // ainda não tem: capa em preto e branco
   return `
     <button type="button" class="vol-card ${marcado ? "marcado" : ""}" data-vol-abrir="${i.id}"
       ${marcandoVolumes && num ? `data-num="${num}"` : ""} title="${escapar(i.titulo)}">
-      <div class="vol-capa t-${i.tipo}">${escapar(num || principal)}
+      <div class="vol-capa t-${i.tipo} ${semTer}">${escapar(num || principal)}
         ${i.capa ? `<img src="${escapar(i.capa)}" alt="" loading="lazy" onerror="this.remove()">` : ""}</div>
       ${marcandoVolumes && num ? `<span class="marca-vol" aria-hidden="true">✓</span>` : ""}
       ${faixaStatus(i)}
@@ -25,12 +26,12 @@ function cardVolume(i) {
 }
 
 // Um volume que falta: tocar adiciona (ou marca, no modo "Marcar vários")
-function cardVolumeFaltando(v) {
+function cardVolumeFaltando(v, capa = "") {
   const marcado = volumesMarcados.has(v);
   return `
     <button type="button" class="vol-card falta ${marcado ? "marcado" : ""}" data-add-vol="${v}"
       ${marcandoVolumes ? `data-num="${v}"` : ""} title="Adicionar o volume ${v}">
-      <div class="vol-capa">+</div>
+      <div class="vol-capa ${capa ? "sem-ter" : ""}">+${capa ? `<img src="${escapar(capa)}" alt="" loading="lazy" onerror="this.remove()">` : ""}</div>
       ${marcandoVolumes ? `<span class="marca-vol" aria-hidden="true">✓</span>` : ""}
       <span class="vol-num">Vol. ${v}</span>
       <span class="vol-status">falta</span>
@@ -63,13 +64,14 @@ function abrirColecao(chave, manterRolagem = false) {
   for (let v = 1; v <= s.total; v++) {
     const doVolume = s.itens.filter(i => i.volume === v);
     if (doVolume.length) doVolume.forEach(i => blocos.push(cardVolume(i)));
-    else blocos.push(cardVolumeFaltando(v));
+    else blocos.push(cardVolumeFaltando(v, s.capasVolumes[v]));
   }
   s.itens.filter(i => !(i.volume > 0)).forEach(i => blocos.push(cardVolume(i)));   // sem número
 
   const resumo = [`<b>${s.tenho.length} de ${s.total || "?"}</b>`, `${lidos} ${lidos === 1 ? "lido" : "lidos"}`];
   if (s.faltam.length) resumo.push(`faltam ${faixas(s.faltam)}`); else resumo.push("completa");
   if (media) resumo.push(`★ ${media.toFixed(1).replace(".", ",")}`);
+  if (s.lancamento) resumo.push(`📅 vol. ${s.lancamento.volume || "?"} em ${dataCurta(s.lancamento.data)}`);
 
   $("colecaoConteudo").innerHTML = `
     <div class="col-topo">
@@ -98,6 +100,8 @@ function abrirColecao(chave, manterRolagem = false) {
           <summary class="btn-icone" aria-label="Mais opções da coleção" title="Mais opções">⋯</summary>
           <div class="menu-lista">
             <button type="button" data-col-acao="total">🔢 Total de volumes (${s.total || "?"})</button>
+            <button type="button" data-col-acao="lancamento">📅 Próximo lançamento</button>
+            <button type="button" data-col-acao="capas">🖼️ Procurar capas</button>
             <button type="button" data-col-acao="renomear">✏️ Renomear coleção</button>
             <button type="button" data-col-acao="juntar">🔗 Juntar com outra coleção</button>
             <button type="button" data-col-acao="grade">📚 Ver volumes na estante</button>
@@ -155,7 +159,7 @@ async function aplicarMarcados(s, status) {
       criados.push({
         id: novoId(), titulo: `${s.nome} ${v}`, tipo: base.tipo, serie: s.nome, volume: v,
         totalSerie: s.total > 1 ? s.total : null, autor: base.autor, editora: base.editora,
-        status, nota: 0, tags: [], generos: [], capa: "", favorito: false, criadoEm: Date.now() + v,
+        status, nota: 0, tags: [], generos: [], capa: s.capasVolumes[v] || "", favorito: false, criadoEm: Date.now() + v,
         origem: { titulo: "manual", serie: "manual", volume: "manual" },
       });
     }
@@ -199,6 +203,7 @@ function parecidas(a, b) {
 }
 
 function blocoEdicaoColecao(s) {
+  if (modoColecao === "lancamento") return blocoLancamento(s);
   if (modoColecao === "total") return `
     <div class="col-edicao">
       <label>Total de volumes da coleção: <input id="colTotal" type="number" min="1" value="${s.total || ""}" aria-label="Total de volumes"></label>
@@ -255,6 +260,7 @@ function presetVolume(s, volume) {
   return {
     tipo: base.tipo, serie: s.nome, volume, totalSerie: s.total > 1 ? s.total : "",
     autor: base.autor || "", editora: base.editora || "", status: "tenho",
+    capaSugerida: (s.capasVolumes || {})[volume] || "",
   };
 }
 
@@ -317,6 +323,15 @@ $("colecao").addEventListener("click", async (e) => {
     $("colNovoNome")?.select();
   }
   if (acao === "cancelarEdicao") { modoColecao = ""; abrirColecao(s.chave, true); }
+  if (acao === "lancamento") { modoColecao = modoColecao === "lancamento" ? "" : "lancamento"; abrirColecao(s.chave, true); }
+  if (acao === "salvarLancamento") {
+    const data = $("lancData").value;
+    if (!data) return avisar("Escolha a data do lançamento.");
+    modoColecao = "";
+    await gravarLancamento(s, { data, volume: Number($("lancVol").value) || null });
+  }
+  if (acao === "tirarLancamento") { modoColecao = ""; await gravarLancamento(s, null); }
+  if (acao === "capas") await procurarCapasColecao(s);
   if (acao === "salvarNome") {
     const novo = $("colNovoNome").value.trim();
     if (!novo || novo === s.nome) { modoColecao = ""; return abrirColecao(s.chave, true); }

@@ -50,6 +50,7 @@
       <div class="menu-lista">
         <button type="button" id="btnSelecionar" aria-pressed="false">☑️ Selecionar vários</button>
         <button type="button" id="btnCompletar" title="Procura online o que falta (capa, autor, editora, ano, páginas, gêneros). Nunca apaga o que você digitou.">🌐 Completar dados online</button>
+        <button type="button" id="btnCapas">🖼️ Procurar capas que faltam</button>
         <hr>
         <button type="button" id="btnExportarXLSX">📊 Exportar para Excel <small>(editar e importar de volta)</small></button>
         <button type="button" id="btnImportar">📥 Importar <small>(Excel, CSV ou backup)</small></button>
@@ -326,6 +327,51 @@
   </form>
 </dialog>
 
+<!-- NOVA COLEÇÃO: nome, dados e quais volumes você tem -->
+<dialog id="novaColecao" aria-labelledby="ncTitulo">
+  <form id="formNovaColecao" class="form-dialogo" novalidate>
+    <h2 id="ncTitulo">Nova coleção</h2>
+    <div class="rolagem">
+      <div class="form">
+        <div class="cheio nc-nome">
+          <label>Nome da coleção <input name="nome" placeholder="Ex.: Vagabond" autocomplete="off"></label>
+          <button type="button" class="btn" data-nc="buscar" title="Buscar autor e editora online">🌐 Buscar dados</button>
+        </div>
+        <p class="dica cheio" id="ncFonte" style="margin:0"></p>
+        <label>Tipo
+          <select name="tipo"><option value="manga">Mangá</option><option value="hq">HQ</option>
+            <option value="livro">Livro</option><option value="revista">Revista</option></select>
+        </label>
+        <label>Total de volumes <input name="total" type="number" min="1" max="500" placeholder="Ex.: 37"></label>
+        <label>Editora <input name="editora" placeholder="Ex.: Panini"></label>
+        <label>Autor(es) <input name="autor" placeholder="Ex.: Takehiko Inoue"></label>
+        <p class="aviso-existe cheio" id="ncExiste" hidden></p>
+        <div class="cheio">
+          <b class="nc-rotulo">Quais volumes você tem?</b>
+          <p class="dica" style="margin:2px 0 8px">Toque no número: 1× <span class="m-cel m-tenho mini">Tenho</span>
+            2× <span class="m-cel m-lido mini">Lido</span> 3× <span class="m-cel m-desejo mini">Desejo</span> 4× volta a <span class="m-cel m-falta mini">falta</span></p>
+          <div class="nc-faixa">
+            Do <input name="de" type="number" min="1" value="1" aria-label="Do volume">
+            ao <input name="ate" type="number" min="1" aria-label="Até o volume">
+            <select name="comoFaixa" aria-label="Marcar como"><option value="tenho">Tenho</option><option value="lido">Lido</option>
+              <option value="desejo">Desejo</option><option value="">Falta</option></select>
+            <button type="button" class="btn" data-nc="faixa">Marcar</button>
+            <button type="button" class="link" data-nc="limpar">limpar</button>
+          </div>
+          <div id="ncVolumes" class="nc-volumes"></div>
+          <p class="dica" id="ncResumo"></p>
+        </div>
+        <label class="marcar cheio"><input name="buscarCapas" type="checkbox" checked> Procurar as capas online depois de criar
+          <small>(as dos volumes que você não tem ficam em preto e branco)</small></label>
+      </div>
+    </div>
+    <div class="rodape-form">
+      <button type="button" class="btn" data-nc="cancelar">Cancelar</button>
+      <button type="submit" class="btn principal">Criar coleção</button>
+    </div>
+  </form>
+</dialog>
+
 <!-- PAINEL DA COLEÇÃO: informações da obra e todos os volumes -->
 <dialog id="colecao" class="ficha colecao" aria-labelledby="colTitulo">
   <div id="colecaoConteudo"></div>
@@ -382,5 +428,6 @@
 <script src="js/15-camera.js" defer></script>
 <script src="js/16-nuvem.js" defer></script>
 <script src="js/17-app.js" defer></script>
+<script src="js/18-colecoes-extra.js" defer></script>
 </body>
 </html>
