@@ -6,6 +6,7 @@ const form = $("formulario");
 // preset: valores para começar um item novo (ex.: próximo volume de uma coleção)
 function abrirFormulario(item, preset = null) {
   form.reset();
+  tituloAutomatico = false;
   form.elements.codigoBarras.value = "";   // campo escondido: o reset não limpa
   limparBusca();
   limparOrigem();
@@ -106,6 +107,7 @@ $("previa").addEventListener("click", (e) => {
    Ao salvar, guardamos item.origem = { autor: "online", preco: "manual", ... } */
 const CAMPOS_ORIGEM = ["tipo", "titulo", "serie", "volume", "autor", "editora", "ano", "paginas", "isbn", "obs", "generos"];
 let capaOrigem = "";      // "online", "manual" ou ""
+let tituloAutomatico = false;   // título = "Série Volume", até você mudar o título à mão
 let colecaoFixa = null;  // formulário aberto pelo "+" de um volume: { serie, volume }
 let fonteAtual = "";      // de onde vieram os dados online (ex.: "BrasilAPI (cbl)")
 
@@ -278,3 +280,20 @@ $("sugestoesTags").addEventListener("click", (e) => {
 });
 form.elements.tags.addEventListener("input", mostrarSugestoesTags);
 $("btnNovo").addEventListener("click", () => abrirFormulario(null));
+
+/* Título automático: em revistas e volumes de coleção, o título é "Série Nº".
+   Se você digitar o Volume (ou a Série), o título acompanha, até você
+   mudar o título à mão. */
+form.addEventListener("input", (e) => {
+  const d = form.elements;
+  if (e.target === d.titulo) { tituloAutomatico = false; return; }
+  if (e.target !== d.volume && e.target !== d.serie) return;
+  const serie = d.serie.value.trim();
+  if (!serie) return;
+  const titulo = d.titulo.value.trim();
+  const eraAutomatico = tituloAutomatico || !titulo || titulo === serie ||
+    new RegExp("^" + serie.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + "\\s*#?\\d*$", "i").test(titulo);
+  if (!eraAutomatico) return;
+  d.titulo.value = d.volume.value ? `${serie} ${d.volume.value}` : serie;
+  tituloAutomatico = true;
+});

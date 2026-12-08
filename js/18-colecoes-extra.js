@@ -292,28 +292,37 @@ async function capaDoItem(i) {
   } catch { return ""; }
 }
 
+// Enquanto procura, o aviso mostra o progresso e um botão "Parar"
+let pararCapas = false;
+function progressoCapas(feitos, total) {
+  avisar(`🖼️ Procurando capas: ${feitos} de ${total}…`, { texto: "Parar", acao: () => { pararCapas = true; } });
+}
+
 // Todos os volumes (de 1 até o total) de uma coleção sem capa
 async function procurarCapasColecao(s) {
   const semCapaItens = s.itens.filter(i => !i.capa);
   const faltando = s.faltam.filter(v => !s.itens.some(i => i.volume === v) && !s.capasVolumes[v]);
   const passos = semCapaItens.length + faltando.length;
   if (!passos) return avisar("Todos os volumes já têm capa.");
-  const antigos = [], novos = [], capasNovas = {};
-  let feitos = 0, achadas = 0;
+  const antigos = [], novos = [], capasNovas = {}, achados = [];
+  let feitos = 0;
+  pararCapas = false;
   for (const i of semCapaItens) {
-    avisar(`🖼️ Procurando capas: ${++feitos} de ${passos}…`);
+    if (pararCapas) break;
+    progressoCapas(++feitos, passos);
     const capa = await capaDoItem(i);
     if (capa) {
-      achadas++;
       antigos.push({ ...i });
       novos.push({ ...i, capa, origem: { ...(i.origem || {}), capa: "online" } });
+      achados.push({ titulo: i.titulo, capa });
     }
     await esperar(150);
   }
   for (const v of faltando) {
-    avisar(`🖼️ Procurando capas: ${++feitos} de ${passos}…`);
+    if (pararCapas) break;
+    progressoCapas(++feitos, passos);
     const capa = await capaDoVolume(s.nome, v);
-    if (capa) { capasNovas[v] = capa; achadas++; }
+    if (capa) { capasNovas[v] = capa; achados.push({ titulo: `${s.nome} ${v}`, capa, naoTem: true }); }
     await esperar(150);
   }
   if (Object.keys(capasNovas).length) {
@@ -323,8 +332,7 @@ async function procurarCapasColecao(s) {
     const pos = novos.findIndex(i => i.id === base.id);
     pos >= 0 ? (novos[pos] = atualizado) : novos.push(atualizado);
   }
-  if (!achadas) return avisar(`Não achei capas para ${s.nome}. As bases gratuitas não têm todas.`);
-  await salvarLote(novos, antigos, `🖼️ ${s.nome}: ${achadas} de ${passos} capas encontradas.`);
+  await terminarCapas(novos, antigos, achados, feitos, passos, s.nome);
 }
 
 // O item que guarda as capas da coleção: o volume 1 (ou o primeiro)
@@ -336,21 +344,63 @@ function itemBase(s) {
 async function procurarCapasQueFaltam(botao) {
   const alvos = itens.filter(i => !i.capa);
   if (!alvos.length) return avisar("Todos os itens já têm capa!");
-  const texto = botao.textContent;
   botao.disabled = true;
-  const antigos = [], novos = [];
+  const antigos = [], novos = [], achados = [];
   let feitos = 0;
+  pararCapas = false;
   for (const i of alvos) {
-    avisar(`🖼️ Procurando capas: ${++feitos} de ${alvos.length}…`);
+    if (pararCapas) break;
+    progressoCapas(++feitos, alvos.length);
     const capa = await capaDoItem(i);
-    if (capa) { antigos.push({ ...i }); novos.push({ ...i, capa, origem: { ...(i.origem || {}), capa: "online" } }); }
+    if (capa) {
+      antigos.push({ ...i });
+      novos.push({ ...i, capa, origem: { ...(i.origem || {}), capa: "online" } });
+      achados.push({ titulo: i.titulo, capa });
+    }
     await esperar(150);
   }
   botao.disabled = false;
-  botao.textContent = texto;
-  if (!novos.length) return avisar(`Não achei capas para os ${alvos.length} itens. Tente tirar uma foto da capa.`);
-  await salvarLote(novos, antigos, `🖼️ ${novos.length} de ${alvos.length} capas encontradas.`);
+  await terminarCapas(novos, antigos, achados, feitos, alvos.length, "");
 }
+
+// Salva e mostra o RELATÓRIO: quais capas foram encontradas, e de onde
+let desfazerCapas = null;
+async function terminarCapas(novos, antigos, achados, feitos, total, nomeColecao) {
+  for (const item of novos) await bd.salvar(item);
+  if (novos.length) await recarregar();
+  desfazerCapas = novos.length ? async () => {
+    for (const item of antigos) await bd.salvar(item);
+    await recarregar();
+    avisar("Capas desfeitas.");
+  } : null;
+  $("aviso").classList.remove("mostrar");
+  const parou = feitos < total ? ` (parei em ${feitos} de ${total})` : "";
+  $("rcTitulo").textContent = nomeColecao ? `🖼️ Capas · ${nomeColecao}` : "🖼️ Capas encontradas";
+  $("rcResumo").innerHTML = achados.length
+    ? `Achei <b>${achados.length}</b> de ${feitos} ${feitos === 1 ? "procurada" : "procuradas"}${parou}.
+       ${feitos - achados.length ? `${feitos - achados.length} continuam sem capa: as bases gratuitas não têm todas.` : ""}`
+    : `Não achei nenhuma capa nas ${feitos} ${feitos === 1 ? "procurada" : "procuradas"}${parou}. As bases gratuitas não têm todas.`;
+  $("rcGrade").innerHTML = achados.map(a => `
+    <figure class="rc-item">
+      <div class="rc-capa ${a.naoTem ? "sem-ter" : ""}"><img src="${escapar(a.capa)}" alt="" loading="lazy"></div>
+      <figcaption>${escapar(a.titulo)}<small>${nomeFonteCapa(a.capa)}${a.naoTem ? " · ainda não tem" : ""}</small></figcaption>
+    </figure>`).join("");
+  $("relatorioCapas").querySelector('[data-rc="desfazer"]').hidden = !desfazerCapas;
+  $("relatorioCapas").querySelector('[data-rc="semcapa"]').hidden = nomeColecao || !itens.some(i => !i.capa);
+  $("relatorioCapas").showModal();
+}
+$("relatorioCapas").addEventListener("click", async (e) => {
+  const acao = e.target.closest("[data-rc]")?.dataset.rc;
+  if (!acao) return;
+  $("relatorioCapas").close();
+  if (acao === "desfazer" && desfazerCapas) { await desfazerCapas(); desfazerCapas = null; }
+  if (acao === "semcapa") {
+    // tira os outros filtros para mostrar TODOS os itens sem capa
+    for (const id of ["filtroStatus", "filtroGenero", "filtroEditora", "filtroTag"]) $(id).value = "";
+    filtroTipo = ""; filtroSerie = ""; $("busca").value = "";
+    visao = "itens"; filtroExtra = { campo: "semcapa", valor: "" }; desenhar();
+  }
+});
 $("btnCapas").addEventListener("click", (e) => { fecharMenu(); procurarCapasQueFaltam(e.currentTarget); });
 
 /* ================= R4. PRÓXIMO LANÇAMENTO ================= */

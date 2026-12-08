@@ -5,7 +5,8 @@
 const MESES = ["jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez"];
 
 function casaFiltroExtra(i) {
-  const v = filtroExtra.valor.toLowerCase();
+  const v = String(filtroExtra.valor || "").toLowerCase();
+  if (filtroExtra.campo === "semcapa") return !i.capa;
   if (filtroExtra.campo === "autor")
     return (i.autor || "").split(",").some(a => a.trim().toLowerCase() === v);
   if (filtroExtra.campo === "editora") return (i.editora || "").trim().toLowerCase() === v;
@@ -14,6 +15,7 @@ function casaFiltroExtra(i) {
 }
 function rotuloFiltroExtra() {
   const { campo, valor } = filtroExtra;
+  if (campo === "semcapa") return "Sem capa";
   if (campo === "mes") return `Lidos em ${MESES[Number(valor.slice(5, 7)) - 1]}/${valor.slice(0, 4)}`;
   return `${campo === "autor" ? "Autor" : "Editora"}: ${valor}`;
 }

@@ -32,7 +32,7 @@
 <body>
 <!-- =================== ESTRUTURA DA PÁGINA (HTML) =================== -->
 <header class="topo">
-  <h1 class="logo">Minha estante</h1>
+  <h1 class="logo"><button type="button" id="logoInicio" title="Página inicial">Minha estante</button></h1>
   <!-- busca: sempre visível no computador; no celular abre pelo botão 🔍 -->
   <div class="busca-topo" id="buscaTopo">
     <span class="icone-busca" aria-hidden="true">🔍</span>
@@ -66,6 +66,8 @@
           <button type="button" data-paleta="gibi">Gibi</button>
         </div>
         <button type="button" id="btnAtalhos">⌨️ Atalhos de teclado</button>
+        <button type="button" id="btnAtualizarApp">🔄 Buscar versão nova</button>
+        <p class="menu-versao">Versão <span id="versaoApp"></span></p>
       </div>
     </details>
     <!-- input de arquivo escondido; o botão "Importar" clica nele -->
@@ -75,10 +77,11 @@
 
 <!-- NAVEGAÇÃO: abas no computador, barra embaixo no celular -->
 <nav class="abas" role="tablist" aria-label="Seções">
-  <button class="aba ativa" data-visao="itens" role="tab"><span class="aba-icone" aria-hidden="true">📚</span>Estante</button>
-  <button class="aba" data-visao="series" role="tab"><span class="aba-icone" aria-hidden="true">🗂️</span>Coleções</button>
+  <button class="aba ativa" data-visao="inicio" role="tab"><span class="aba-icone" aria-hidden="true">🏠</span>Início</button>
+  <button class="aba" data-visao="itens" role="tab"><span class="aba-icone" aria-hidden="true">📚</span>Estante</button>
   <button class="aba so-celular" data-acao="escanear" aria-label="Escanear código de barras"><span class="aba-icone" aria-hidden="true">📷</span>Escanear</button>
-  <button class="aba" data-visao="faltantes" role="tab"><span class="aba-icone" aria-hidden="true">✅</span>Faltantes</button>
+  <button class="aba" data-visao="series" role="tab"><span class="aba-icone" aria-hidden="true">🗂️</span>Coleções</button>
+  <button class="aba so-computador" data-visao="faltantes" role="tab"><span class="aba-icone" aria-hidden="true">✅</span>Faltantes</button>
   <button class="aba" data-visao="stats" role="tab"><span class="aba-icone" aria-hidden="true">📊</span>Números</button>
 </nav>
 
@@ -328,6 +331,23 @@
   </form>
 </dialog>
 
+<!-- RELATÓRIO DA BUSCA DE CAPAS -->
+<dialog id="relatorioCapas" aria-labelledby="rcTitulo">
+  <div class="form-dialogo">
+    <h2 id="rcTitulo">Capas encontradas</h2>
+    <div class="rolagem">
+      <p id="rcResumo"></p>
+      <div id="rcGrade" class="rc-grade"></div>
+    </div>
+    <div class="rodape-form">
+      <button type="button" class="link" data-rc="desfazer">Desfazer</button>
+      <span class="espaco"></span>
+      <button type="button" class="btn" data-rc="semcapa">Ver os sem capa</button>
+      <button type="button" class="btn principal" data-rc="fechar">Fechar</button>
+    </div>
+  </div>
+</dialog>
+
 <!-- NOVA COLEÇÃO: nome, dados e quais volumes você tem -->
 <dialog id="novaColecao" aria-labelledby="ncTitulo">
   <form id="formNovaColecao" class="form-dialogo" novalidate>
@@ -430,5 +450,6 @@
 <script src="js/16-nuvem.js" defer></script>
 <script src="js/17-app.js" defer></script>
 <script src="js/18-colecoes-extra.js" defer></script>
+<script src="js/19-pagina-inicial.js" defer></script>
 </body>
 </html>

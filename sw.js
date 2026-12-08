@@ -9,7 +9,7 @@
    e o site continua abrindo offline.
    Ao mudar a lista de arquivos, aumente o número da VERSAO.
 ------------------------------------------------------------------ */
-const VERSAO = "estante-v3";
+const VERSAO = "estante-v4";
 const ARQUIVOS = [
   "./",
   "index.html",
@@ -34,6 +34,7 @@ const ARQUIVOS = [
   "js/16-nuvem.js",
   "js/17-app.js",
   "js/18-colecoes-extra.js",
+  "js/19-pagina-inicial.js",
   "js/vendor/supabase.js",
   "js/vendor/zxing-wasm-leitor.js",
   "js/vendor/zxing_reader.wasm",
@@ -66,7 +67,8 @@ self.addEventListener("fetch", (evento) => {
   if (!doSite && !fonte) return;                             // APIs (Supabase, buscas): direto na rede
 
   evento.respondWith(
-    fetch(pedido)
+    // "no-cache": sempre pergunta ao site se o arquivo mudou (assim a versão nova chega na hora)
+    fetch(doSite ? new Request(pedido.url, { cache: "no-cache", credentials: pedido.credentials }) : pedido)
       .then(resposta => {
         if (resposta.ok || resposta.type === "opaque") {
           const copia = resposta.clone();

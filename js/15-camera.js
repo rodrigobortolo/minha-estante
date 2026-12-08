@@ -116,7 +116,7 @@ async function abrirScanner(cameraId = "") {
 async function abrirCamera(video, cameraId = "") {
   const pedido = { audio: false, video: cameraId
     ? { deviceId: { exact: cameraId } }
-    : { facingMode: { ideal: "environment" }, width: { ideal: 1280 }, height: { ideal: 720 } } };   // câmera de trás
+    : { facingMode: { ideal: "environment" }, width: { ideal: 1920 }, height: { ideal: 1080 } } };   // câmera de trás (alta resolução ajuda a ler o número pequeno das revistas)
   fluxoCamera = await navigator.mediaDevices.getUserMedia(pedido);
   video.srcObject = fluxoCamera;
   await video.play();
@@ -192,7 +192,7 @@ async function prepararLeitorWasm() {
 const quadro = document.createElement("canvas");
 async function lerQuadro(video) {
   if (!video.videoWidth) return [];
-  const escala = Math.min(1, 1280 / video.videoWidth);
+  const escala = Math.min(1, 1920 / video.videoWidth);
   quadro.width = Math.round(video.videoWidth * escala);
   quadro.height = Math.round(video.videoHeight * escala);
   const ctx = quadro.getContext("2d", { willReadFrequently: true });
@@ -208,9 +208,9 @@ async function lerQuadro(video) {
 
 // O leitor nativo do celular não lê o número pequeno. Então, depois de achar
 // o código da revista, damos até 3 segundos para a zxing-wasm ler o número.
-async function lerEdicaoComZXing(video, codigo, tempo = 3000) {
+async function lerEdicaoComZXing(video, codigo, tempo = 4500) {
   try { await prepararLeitorWasm(); } catch { return ""; }
-  statusScanner(`📰 Revista ${codigo}. Lendo o número da edição…`);
+  statusScanner(`📰 Revista ${codigo}. Lendo o número da edição… mostre o número pequeno à direita do código.`);
   const ate = Date.now() + tempo;
   while (Date.now() < ate && $("scanner").open) {
     const achado = (await lerQuadro(video)).find(r => r.codigo === codigo && /^(\d{2}|\d{5})$/.test(r.extra));
@@ -237,8 +237,9 @@ function presetRevista(codigo, edicao) {
   const serie = b ? (b.serie || b.titulo.replace(/\s*#?\d+\s*$/, "")) : "";
   const s = serie ? calcularSeries().find(x => x.chave === chaveSerie(serie)) : null;
   return {
-    tipo: "revista", codigoBarras: codigo, volume: edicao || "",
-    serie, titulo: serie && edicao ? `${serie} ${edicao}` : "",
+    tipo: b?.tipo || "revista", codigoBarras: codigo, volume: edicao || "",
+    // sem o número da edição, o título fica só com o nome; ao digitar o Volume ele completa sozinho
+    serie, titulo: serie ? (edicao ? `${serie} ${edicao}` : serie) : "",
     editora: b?.editora || "", autor: b?.autor || "", totalSerie: b?.totalSerie || "",
     capaSugerida: (s && edicao && s.capasVolumes[edicao]) || "",
   };
@@ -317,6 +318,8 @@ function abrirFormularioRevista(codigo, num) {
        Não existe base online de revistas, então preencha o <b>Título</b> e a <b>Série</b> (o nome da revista) uma vez:
        nas próximas edições o app reconhece sozinho pelo código.</p>
        ${num ? "" : `<p class="dica">Não li o número pequeno da edição: digite no campo <b>Volume</b>.</p>`}`;
+  tituloAutomatico = !!conhecida;          // o título acompanha o número digitado
+  if (!num) setTimeout(() => form.elements.volume.focus(), 50);
 }
 
 // Mostra a lista de câmeras quando o aparelho tem mais de uma

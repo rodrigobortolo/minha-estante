@@ -63,6 +63,9 @@ o app consulta sem ela automaticamente.
 - **Próximo lançamento** de cada coleção, com lembrete no dia
 - **Capas pela Amazon**: quando nenhuma base tem a capa, o app tenta a imagem da Amazon pelo ISBN
 - **Editora pelo ISBN**: sugere editora e tipo pelo começo do ISBN, comparando com os seus itens
+- **Página inicial**: atalhos, números da estante, lendo agora, lançamentos, coleções quase completas e últimos adicionados
+- **Relatório de capas**: mostra quais capas foram encontradas e de onde (com Desfazer e "Ver os sem capa")
+- **Versão do site** no menu ⋯ e na página inicial, com "Buscar versão nova"
 - Backup (.json), CSV e atalhos de teclado (aperte `?`)
 
 ## Estrutura
@@ -89,6 +92,7 @@ js/15-camera.js               leitor de código de barras (câmera)
 js/16-nuvem.js                login e sincronização com o Supabase
 js/17-app.js                  app instalável (registra o service worker)
 js/18-colecoes-extra.js       mapa e impressão, nova coleção, capas, lançamentos, editora pelo ISBN
+js/19-pagina-inicial.js       página inicial (resumo da estante)
 sw.js                         service worker: guarda os arquivos para abrir offline
 manifest.webmanifest          nome, ícones e cores do app
 icones/                       ícones do app
@@ -98,6 +102,9 @@ js/vendor/                    bibliotecas: zxing-wasm (códigos de barras), supa
 
 Os arquivos de `js/` são carregados **em ordem** (veja o fim do `index.html`):
 cada um pode usar o que foi criado nos anteriores.
+
+**Ao publicar uma versão nova:** aumente `VERSAO_APP` e `DATA_VERSAO` em `js/02-estado.js`
+e o nome da versão (`estante-vN`) no `sw.js`.
 
 ## Publicar no GitHub Pages
 

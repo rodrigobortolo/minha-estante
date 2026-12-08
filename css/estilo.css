@@ -680,3 +680,61 @@ body.selecionando #aviso { bottom: calc(150px + env(safe-area-inset-bottom)); }
 .nc-volumes .m-cel { height: 34px; font-size: 13px; }
 .aviso-existe { background: var(--acento-suave); color: var(--tinta); padding: 8px 10px; border-radius: 8px; margin: 0; font-size: 13px; }
 .vol-capa.sem-ter, .capa.sem-ter { background: var(--papel-2); }
+
+/* ---------- 22. PÁGINA INICIAL ---------- */
+.logo button { all: unset; cursor: pointer; }
+.logo button:focus-visible { outline: 2px solid var(--acento); outline-offset: 2px; border-radius: 4px; }
+.menu-versao { margin: 6px 12px 4px; font-size: 12px; color: var(--fraco); }
+.inicio { max-width: 980px; margin: 0 auto; display: grid; gap: 18px; }
+.in-ola h2 { margin: 0; font-size: 24px; font-weight: 600; }
+.in-ola p { margin: 2px 0 0; color: var(--suave); font-size: 14px; }
+.in-acoes { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 2px; scrollbar-width: none; }
+.in-acoes .btn { white-space: nowrap; flex: none; }
+.in-numeros { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
+@media (min-width: 760px) { .in-numeros { grid-template-columns: repeat(4, 1fr); } }
+.in-numero { all: unset; box-sizing: border-box; cursor: pointer; display: flex; flex-direction: column; gap: 2px;
+  padding: 12px 14px; background: var(--papel); border: 1px solid var(--borda); border-radius: var(--raio); }
+.in-numero:hover { border-color: var(--borda-forte); }
+.in-numero:focus-visible { outline: 2px solid var(--acento); }
+.in-numero b { font-size: 24px; font-weight: 600; color: var(--tinta); font-variant-numeric: tabular-nums; }
+.in-numero span { font-size: 13px; color: var(--suave); }
+.in-numero small { font-size: 12px; color: var(--acento); }
+.in-secao { display: grid; gap: 8px; }
+.in-secao-topo { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+.in-secao h3 { margin: 0; font-size: 16px; font-weight: 600; }
+.in-capa { position: relative; flex: none; width: 46px; aspect-ratio: 2 / 3; border-radius: 4px; overflow: hidden;
+  display: grid; place-items: center; font-size: 12px; font-weight: 600; color: #fff; }
+.in-capa img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.in-lendo-lista { display: grid; gap: 8px; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); }
+.in-lendo { all: unset; box-sizing: border-box; cursor: pointer; display: flex; gap: 10px; align-items: center; padding: 8px;
+  background: var(--papel); border: 1px solid var(--borda); border-radius: var(--raio); }
+.in-lendo-txt { display: grid; gap: 3px; min-width: 0; flex: 1; }
+.in-lendo-txt b { font-size: 14px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.in-lendo-txt small { font-size: 12px; color: var(--suave); }
+.in-barra { height: 5px; border-radius: 3px; background: var(--papel-2); overflow: hidden; }
+.in-barra span { display: block; height: 100%; background: var(--lendo); }
+.in-lista { display: grid; background: var(--papel); border: 1px solid var(--borda); border-radius: var(--raio); overflow: hidden; }
+.in-linha { all: unset; box-sizing: border-box; cursor: pointer; display: flex; justify-content: space-between; align-items: center;
+  gap: 10px; padding: 10px 12px; border-top: 1px solid var(--borda); }
+.in-linha:first-child { border-top: 0; }
+.in-linha:hover { background: var(--papel-2); }
+.in-linha > span:first-child { display: grid; min-width: 0; }
+.in-linha b { font-size: 14px; font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.in-linha small { font-size: 12px; color: var(--suave); }
+.in-falta { font-size: 13px; color: #d93b3b; white-space: nowrap; }
+.in-data { font-size: 13px; color: var(--suave); white-space: nowrap; }
+.in-data.saiu { color: var(--acento); font-weight: 600; }
+.in-recentes { display: flex; gap: 10px; overflow-x: auto; padding-bottom: 4px; scrollbar-width: thin; }
+.in-recente { all: unset; box-sizing: border-box; cursor: pointer; flex: none; width: 84px; display: grid; gap: 4px; }
+.in-recente .in-capa { width: 84px; font-size: 16px; }
+.in-recente span { font-size: 12px; line-height: 1.25; color: var(--tinta); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.in-rodape { font-size: 12px; color: var(--fraco); text-align: center; padding: 8px 0 4px; }
+
+/* ---------- 23. RELATÓRIO DE CAPAS ---------- */
+.rc-grade { display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 12px; margin-top: 10px; }
+.rc-item { margin: 0; display: grid; gap: 4px; }
+.rc-capa { aspect-ratio: 2 / 3; border-radius: 4px; overflow: hidden; background: var(--papel-2); }
+.rc-capa img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.rc-item figcaption { font-size: 12px; line-height: 1.25; overflow-wrap: anywhere; }
+.rc-item small { display: block; color: var(--suave); font-size: 11px; }
+#relatorioCapas .rodape-form .espaco { flex: 1; }

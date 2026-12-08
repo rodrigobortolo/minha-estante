@@ -13,6 +13,26 @@ if ("serviceWorker" in navigator && location.protocol.startsWith("http")) {
   });
 }
 
+// Quando uma versão nova do site assume, oferece recarregar
+if ("serviceWorker" in navigator && navigator.serviceWorker.controller) {
+  navigator.serviceWorker.addEventListener("controllerchange", () => {
+    avisar("✨ Chegou uma versão nova do site.", { texto: "Recarregar", acao: () => location.reload() });
+  });
+}
+
+// Menu ⋯ → "Buscar versão nova": apaga as cópias guardadas e recarrega.
+// (Seus itens NÃO ficam nessas cópias: eles estão no banco do navegador e na nuvem.)
+$("btnAtualizarApp").addEventListener("click", async () => {
+  fecharMenu();
+  avisar("🔄 Buscando a versão mais nova…");
+  try {
+    const registro = await navigator.serviceWorker?.getRegistration();
+    await registro?.update();
+    if (window.caches) for (const nome of await caches.keys()) await caches.delete(nome);
+  } catch (erro) { console.warn(erro); }
+  location.reload();
+});
+
 let pedidoInstalacao = null;   // o navegador entrega isto quando dá para instalar
 
 window.addEventListener("beforeinstallprompt", (e) => {
