@@ -184,7 +184,7 @@ body.selecionando .fab { display: none; }
   min-height: 34px; padding: 4px 12px; border-radius: 999px; border: 1px solid var(--borda-forte); background: var(--papel);
   cursor: pointer; font-size: 14px; white-space: nowrap;
 }
-.chip-btn[aria-expanded=true], .chip-btn.com-filtro { background: var(--acento-suave); border-color: var(--acento); color: var(--acento); }
+.chip-btn[aria-expanded=true], .chip-btn.com-filtro, .chip-btn.ativo { background: var(--acento-suave); border-color: var(--acento); color: var(--acento); }
 .troca-visao { display: flex; border: 1px solid var(--borda-forte); border-radius: 999px; overflow: hidden; }
 .troca-visao button { border: 0; background: var(--papel); width: 36px; height: 32px; cursor: pointer; font-size: 15px; color: var(--suave); }
 .troca-visao button.ativo { background: var(--acento-suave); color: var(--acento); }

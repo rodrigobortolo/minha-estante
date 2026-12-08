@@ -317,9 +317,13 @@ function colecaoParecida(serie) {
 }
 
 function separarVolume(titulo) {
-  const m = titulo.match(/^(.*?)[\s\-–:,]*(?:vol(?:ume)?\.?|n[º°o.]|#|edi[çc][ãa]o)\s*(\d+)\b/i)
+  titulo = String(titulo ?? "");
+  const m = titulo.match(/^(.*?)[\s\-–:,]*(?:vol(?:ume)?|n[º°o]|#|edi[çc][ãa]o)[\s.,:º°-]*(\d+)\b/i)
          || titulo.match(/^(.*\D)\s+(\d{1,3})$/);
-  return m ? { serie: m[1].trim(), volume: Number(m[2]) } : null;
+  if (!m) return null;
+  // tira sobras do fim do nome: "A Saga do Batman vol," → "A Saga do Batman"
+  const serie = m[1].replace(/[\s\-–:,.]*(?:vol(?:ume)?|n[º°o]|#|edi[çc][ãa]o)?[\s\-–:,.]*$/i, "").trim();
+  return serie ? { serie, volume: Number(m[2]) } : null;
 }
 
 // Preenche o formulário com um resultado escolhido

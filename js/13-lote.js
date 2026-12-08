@@ -3,12 +3,14 @@
    Toda ação em lote guarda cópias dos itens antes de mudar,
    para o botão "Desfazer" conseguir voltar tudo.
 ------------------------------------------------------------------ */
-$("btnSelecionar").addEventListener("click", () => {
+function alternarSelecao() {
   fecharMenu();
   selecionando = !selecionando;
   if (!selecionando) selecionados.clear();
   desenhar();
-});
+}
+$("btnSelecionar").addEventListener("click", alternarSelecao);
+$("btnSelecionarBarra").addEventListener("click", alternarSelecao);   // botão na barra da Estante
 
 // Salva uma lista de itens e oferece "Desfazer" (que regrava as cópias antigas)
 async function salvarLote(novos, antigos, mensagem) {

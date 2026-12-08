@@ -185,6 +185,8 @@ function desenhar() {
   document.body.classList.toggle("selecionando", selecionando);
   $("barraLote").hidden = !selecionando;
   $("btnSelecionar").setAttribute("aria-pressed", selecionando);
+  $("btnSelecionarBarra").setAttribute("aria-pressed", selecionando);
+  $("btnSelecionarBarra").classList.toggle("ativo", selecionando);
   $("contaSel").textContent = selecionados.size === 1 ? "1 selecionado" : `${selecionados.size} selecionados`;
   // aba ativa ("Estante" vale para a grade e para a tabela)
   const abaDaVisao = visao === "tabela" ? "itens" : visao;
