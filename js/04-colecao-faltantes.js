@@ -47,7 +47,9 @@ function abrirColecao(chave, manterRolagem = false) {
   const unicos = (lista) => [...new Set(lista.map(x => (x || "").trim()).filter(Boolean))];
   const autores = unicos(s.itens.flatMap(i => (i.autor || "").split(",")));
   const editoras = unicos(s.itens.map(i => i.editora));
-  const generos = unicos(s.itens.flatMap(i => i.generos || []));
+  // gêneros sem repetir "Mangá" e "mangá"
+  const generos = [...new Map(s.itens.flatMap(i => i.generos || []).map(g => (g || "").trim()).filter(Boolean)
+    .map(g => [normalizar(g), g])).values()];
   const notas = s.itens.map(i => i.nota).filter(Boolean);
   const media = notas.length ? notas.reduce((a, b) => a + b, 0) / notas.length : 0;
   const lidos = s.itens.filter(i => i.status === "lido").length;
@@ -138,6 +140,7 @@ function barraMarcar(s) {
       <button type="button" class="btn" data-aplicar="tenho">📦 Tenho</button>
       <button type="button" class="btn" data-aplicar="lido">✅ Lido</button>
       <button type="button" class="btn" data-aplicar="desejo">⭐ Desejo</button>
+      <button type="button" class="btn" data-col-acao="editarMarcados" title="Editar editora, autor, ano, gêneros, tags… dos marcados">✏️ Editar</button>
       <button type="button" class="btn" data-col-acao="marcar">Cancelar</button>
     </div>`;
 }
@@ -332,6 +335,14 @@ $("colecao").addEventListener("click", async (e) => {
   }
   if (acao === "tirarLancamento") { modoColecao = ""; await gravarLancamento(s, null); }
   if (acao === "capas") await procurarCapasColecao(s);
+  if (acao === "editarMarcados") {
+    const ids = s.itens.filter(i => volumesMarcados.has(i.volume)).map(i => i.id);
+    if (!ids.length) return avisar("Marque volumes que já estão cadastrados (os com + ainda não existem).");
+    selecionados.clear();
+    ids.forEach(id => selecionados.add(id));
+    editandoColecao = s.chave;
+    abrirLote();
+  }
   if (acao === "salvarNome") {
     const novo = $("colNovoNome").value.trim();
     if (!novo || novo === s.nome) { modoColecao = ""; return abrirColecao(s.chave, true); }
@@ -423,4 +434,23 @@ $("colecao").addEventListener("close", () => {
   marcandoVolumes = false;
   volumesMarcados.clear();
   modoColecao = "";
+});
+
+// Depois de editar vários pela coleção, volta para o painel atualizado
+let editandoColecao = "";
+$("lote").addEventListener("close", () => {
+  if (!editandoColecao) return;
+  const chave = editandoColecao;
+  editandoColecao = "";
+  if (!selecionando) selecionados.clear();
+  marcandoVolumes = false;
+  volumesMarcados.clear();
+  colecaoParaAtualizar = chave;
+  if ($("colecao").open) abrirColecao(chave, true);
+});
+// quando a edição em lote termina de salvar, redesenha o painel com os dados novos
+let colecaoParaAtualizar = "";
+document.addEventListener("itens-salvos", () => {
+  if (colecaoParaAtualizar && $("colecao").open) abrirColecao(colecaoParaAtualizar, true);
+  colecaoParaAtualizar = "";
 });

@@ -14,6 +14,7 @@ $("btnSelecionar").addEventListener("click", () => {
 async function salvarLote(novos, antigos, mensagem) {
   for (const item of novos) await bd.salvar(item);
   await recarregar();
+  document.dispatchEvent(new Event("itens-salvos"));
   avisar(mensagem, {
     texto: "Desfazer",
     acao: async () => {
@@ -92,6 +93,13 @@ formLote.addEventListener("submit", async (e) => {
     if (d.detectar.checked) {
       const vol = separarVolume(i.titulo);
       if (vol) { mudar("serie", d.serie.value.trim() || vol.serie); mudar("volume", vol.volume); }
+    }
+    if (d.nota.value !== "") mudar("nota", Number(d.nota.value));
+    const gMais = listaTags(d.generosMais.value), gMenos = listaTags(d.generosMenos.value).map(g => g.toLowerCase());
+    if (gMais.length || gMenos.length) {
+      const generos = (i.generos || []).filter(g => !gMenos.includes(g.toLowerCase()));
+      for (const g of gMais) if (!generos.some(x => x.toLowerCase() === g.toLowerCase())) generos.push(g);
+      mudar("generos", generos);
     }
     if (mais.length || menos.length) {
       const tags = (i.tags || []).filter(t => !menos.includes(t.toLowerCase()));
