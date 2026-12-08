@@ -401,6 +401,12 @@ async function buscarOnline() {
   const caixa = $("resultadosOnline");
   $("resultadosOnline").innerHTML = "";
   if (!termo) return;
+  // código de REVISTA digitado (ex.: "7897653516940" ou "7897653516940 02")?
+  const revista = termo.replace(/[\s-]/g, " ").match(/^(\d{13})(?: (\d{2}|\d{5}))?$/);
+  if (revista && !/^97[89]/.test(revista[1]) && ean13Valido(revista[1])) {
+    abrirFormularioRevista(revista[1], numeroEdicao(revista[2]) || (Number(form.elements.volume.value) || null));
+    return;
+  }
   const minhaBusca = ++numeroBusca;
   const botao = $("btnBuscarOnline");
   botao.disabled = true;               // evita clicar duas vezes

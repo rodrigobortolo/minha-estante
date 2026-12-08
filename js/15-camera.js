@@ -1,10 +1,13 @@
 /* -----------------------------------------------------------------
    PARTE R — LEITOR DE CÓDIGO DE BARRAS (câmera)
    O código de barras dos livros é o próprio ISBN (começa com 978 ou 979).
+   Revistas têm outro código (ex.: 789…, 977…), igual em TODAS as edições,
+   e um código pequeno ao lado ("01", "02"…) que é o número da edição.
    1. Pedimos a câmera com getUserMedia (o navegador pergunta se pode).
    2. Se o navegador tiver o leitor nativo (BarcodeDetector, ex.: Chrome no
-      Android), usamos ele. Se não, carregamos a biblioteca ZXing
-      (js/vendor/zxing-browser.min.js), que lê o código a partir do vídeo.
+      Android), usamos ele. Se não, carregamos a biblioteca zxing-wasm
+      (js/vendor/zxing-wasm-leitor.js + zxing_reader.wasm), que lê o código
+      a partir de "fotos" do vídeo. Ela também lê o número pequeno das revistas.
    3. Achou um ISBN válido duas vezes seguidas? Fecha a câmera e busca online.
    A câmera só funciona em sites com https (ou no próprio computador).
 ------------------------------------------------------------------ */
@@ -13,6 +16,8 @@ let pararLeitura = null;     // função que para a leitura em andamento
 let ultimoLido = "";         // para confirmar: o mesmo código lido 2 vezes
 let jaProcessados = new Set();   // modo "vários": códigos já tratados nesta sessão
 let adicionados = [];            // modo "vários": o que entrou na estante
+let edicaoLida = "";             // revistas: o número pequeno ao lado (código "add-on")
+const ehISBN = (codigo) => /^97[89]/.test(codigo);
 
 const statusScanner = (texto) => { $("scannerStatus").textContent = texto; };
 
@@ -37,16 +42,13 @@ function carregarScript(src) {
 }
 
 // Chamada a cada código encontrado; devolve true quando é um ISBN confirmado
-function analisarCodigo(codigo) {
+function analisarCodigo(codigo, edicao = "") {
   codigo = String(codigo || "").replace(/\D/g, "");
   if (!ean13Valido(codigo)) return false;
-  if (!/^97[89]/.test(codigo)) {
-    statusScanner(codigo.startsWith("977")
-      ? `Li ${codigo}: é código de revista (ISSN), não dá para buscar online. Se tiver, procure outro que comece com 978.`
-      : `Li ${codigo}, mas não é ISBN de livro. Procure o código que começa com 978 ou 979.`);
-    return false;
-  }
-  if (jaProcessados.has(codigo)) {
+  if (codigo !== ultimoLido) edicaoLida = "";
+  if (edicao) edicaoLida = edicao;
+  // (revistas: o "já lido" é conferido depois, junto com o número da edição)
+  if (ehISBN(codigo) && jaProcessados.has(codigo)) {
     statusScanner(`Esse (${codigo}) já foi lido. Aponte para o próximo livro.`);
     return false;
   }
@@ -77,6 +79,11 @@ async function abrirScanner(cameraId = "") {
     while ($("scanner").open) {
       const isbn = await procurarISBN(video);
       if (!isbn) return;                  // cancelado
+      if (!ehISBN(isbn)) {                // REVISTA
+        const continuar = await tratarRevista(video, isbn);
+        if (continuar) continue;
+        return;
+      }
       navigator.vibrate?.(120);           // vibra no celular, se puder
       if ($("modoVarios").checked) {
         jaProcessados.add(isbn);
@@ -120,7 +127,7 @@ async function abrirCamera(video, cameraId = "") {
 async function procurarISBN(video) {
   statusScanner(adicionados.length || $("modoVarios").checked
     ? "Aponte para o próximo código de barras…"
-    : "Aponte para o código de barras atrás do livro (o que começa com 978).");
+    : TEXTO_APONTE);
 
   return new Promise(async (resolve, reject) => {
     let ativo = true;
@@ -146,26 +153,170 @@ async function procurarISBN(video) {
       } catch {}
     }
 
-    // 2º caminho: biblioteca ZXing
+    // 2º caminho: biblioteca zxing-wasm (tira "fotos" do vídeo e procura o código)
     try {
       statusScanner("Carregando o leitor…");
-      await carregarScript("js/vendor/zxing-browser.min.js");
+      await prepararLeitorWasm();
       if (!ativo) return;
-      statusScanner("Aponte para o código de barras atrás do livro (o que começa com 978).");
-      const leitor = new ZXingBrowser.BrowserMultiFormatReader();
-      const controles = await leitor.decodeFromVideoElement(video, (resultado) => {
-        if (ativo && resultado && analisarCodigo(resultado.getText())) {
-          ativo = false;
-          controles.stop();
-          resolve(ultimoLido);
+      statusScanner(TEXTO_APONTE);
+      const procurar = async () => {
+        if (!ativo) return;
+        for (const { codigo, extra } of await lerQuadro(video)) {
+          if (analisarCodigo(codigo, extra)) { ativo = false; return resolve(ultimoLido); }
         }
-      });
-      const pararAntigo = pararLeitura;
-      pararLeitura = () => { controles.stop(); pararAntigo(); };
+        setTimeout(procurar, 120);
+      };
+      procurar();
     } catch (erro) {
       reject(erro);
     }
   });
+}
+
+const TEXTO_APONTE = "Aponte para o código de barras (livro: começa com 978; revista: inclua o número pequeno da edição).";
+
+// Carrega a zxing-wasm e diz onde está o arquivo .wasm (no nosso site, não num CDN)
+async function prepararLeitorWasm() {
+  await carregarScript("js/vendor/zxing-wasm-leitor.js");
+  if (!prepararLeitorWasm.feito) {
+    ZXingWASM.prepareZXingModule({
+      overrides: { locateFile: (arquivo, prefixo) => arquivo.endsWith(".wasm") ? "js/vendor/zxing_reader.wasm" : prefixo + arquivo },
+    });
+    prepararLeitorWasm.feito = true;
+  }
+}
+
+// Tira uma "foto" do vídeo e procura códigos EAN-13 nela.
+// Devolve [{ codigo: "7897653516940", extra: "02" }]. "extra" é o número
+// pequeno ao lado (2 dígitos = edição da revista; 5 = às vezes o preço do livro).
+const quadro = document.createElement("canvas");
+async function lerQuadro(video) {
+  if (!video.videoWidth) return [];
+  const escala = Math.min(1, 1280 / video.videoWidth);
+  quadro.width = Math.round(video.videoWidth * escala);
+  quadro.height = Math.round(video.videoHeight * escala);
+  const ctx = quadro.getContext("2d", { willReadFrequently: true });
+  ctx.drawImage(video, 0, 0, quadro.width, quadro.height);
+  try {
+    const achados = await ZXingWASM.readBarcodes(ctx.getImageData(0, 0, quadro.width, quadro.height),
+      { formats: ["EAN13"], eanAddOnSymbol: "Read", tryHarder: true, maxNumberOfSymbols: 4 });
+    return achados.filter(r => r.isValid !== false && /^\d{13}/.test(r.text))
+      .map(r => ({ codigo: r.text.slice(0, 13), extra: r.text.slice(13).replace(/\D/g, "") }))
+      .sort((a, b) => b.extra.length - a.extra.length);   // com o número pequeno primeiro
+  } catch { return []; }
+}
+
+// O leitor nativo do celular não lê o número pequeno. Então, depois de achar
+// o código da revista, damos até 3 segundos para a zxing-wasm ler o número.
+async function lerEdicaoComZXing(video, codigo, tempo = 3000) {
+  try { await prepararLeitorWasm(); } catch { return ""; }
+  statusScanner(`📰 Revista ${codigo}. Lendo o número da edição…`);
+  const ate = Date.now() + tempo;
+  while (Date.now() < ate && $("scanner").open) {
+    const achado = (await lerQuadro(video)).find(r => r.codigo === codigo && /^(\d{2}|\d{5})$/.test(r.extra));
+    if (achado) return achado.extra;
+    await new Promise(r => setTimeout(r, 120));
+  }
+  return "";
+}
+
+// "02" → 2 ; "00123" (5 dígitos: às vezes preço ou edição) → 123
+const numeroEdicao = (ed) => (ed ? Number(ed) || null : null);
+
+// Revistas que você já cadastrou com este código
+function revistaConhecida(codigo) {
+  const doCodigo = itens.filter(i => i.codigoBarras === codigo);
+  if (!doCodigo.length) return null;
+  const base = [...doCodigo].sort((a, b) => (b.volume || 0) - (a.volume || 0))[0];
+  return { base, doCodigo };
+}
+
+function presetRevista(codigo, edicao) {
+  const conhecida = revistaConhecida(codigo);
+  const b = conhecida ? conhecida.base : null;
+  const serie = b ? (b.serie || b.titulo.replace(/\s*#?\d+\s*$/, "")) : "";
+  const s = serie ? calcularSeries().find(x => x.chave === chaveSerie(serie)) : null;
+  return {
+    tipo: "revista", codigoBarras: codigo, volume: edicao || "",
+    serie, titulo: serie && edicao ? `${serie} ${edicao}` : "",
+    editora: b?.editora || "", autor: b?.autor || "", totalSerie: b?.totalSerie || "",
+    capaSugerida: (s && edicao && s.capasVolumes[edicao]) || "",
+  };
+}
+
+// Leu um código que não é de livro: trata como revista.
+// Devolve true se o leitor deve continuar (modo "vários").
+async function tratarRevista(video, codigo) {
+  let edicao = edicaoLida;
+  if (!edicao) edicao = await lerEdicaoComZXing(video, codigo);
+  const num = numeroEdicao(edicao);
+  const chave = `${codigo}-${num || "?"}`;
+  const conhecida = revistaConhecida(codigo);
+  const jaTem = num && conhecida && conhecida.doCodigo.find(i => i.volume === num);
+  navigator.vibrate?.(120);
+
+  if ($("modoVarios").checked) {
+    if (jaProcessados.has(chave)) {
+      statusScanner(`Essa edição já foi lida. Aponte para a próxima.`);
+    } else {
+      jaProcessados.add(chave);
+      if (jaTem) registrarLeitura(`↩️ Já estava na estante: ${jaTem.titulo}`, "repetido");
+      else if (conhecida && num) {
+        const p = presetRevista(codigo, num);
+        const item = { id: novoId(), tipo: "revista", status: "tenho", titulo: p.titulo, serie: p.serie, volume: num,
+          editora: p.editora, autor: p.autor, totalSerie: p.totalSerie || null, codigoBarras: codigo,
+          capa: p.capaSugerida, nota: 0, tags: [], generos: [], favorito: false, criadoEm: Date.now(),
+          origem: { titulo: "manual", serie: "manual", volume: "manual" } };
+        await bd.salvar(item);
+        await recarregar();
+        adicionados.push(item.id);
+        $("scannerTitulo").textContent = `📷 ${adicionados.length} adicionado${adicionados.length > 1 ? "s" : ""}`;
+        registrarLeitura(`✅ ${item.titulo}`, "ok");
+      } else {
+        registrarLeitura(conhecida
+          ? `❓ ${conhecida.base.serie || conhecida.base.titulo}: não li o número da edição`
+          : `📰 Revista nova (${codigo}${num ? ", edição " + num : ""})`, "falhou", "", { codigo, num });
+      }
+    }
+    ultimoLido = ""; edicaoLida = "";
+    await new Promise(r => setTimeout(r, 900));
+    return true;
+  }
+
+  // modo normal: fecha o leitor e abre o formulário (ou a ficha, se já tiver)
+  $("scanner").classList.add("lido");
+  statusScanner(`✅ Revista ${codigo}${num ? " · edição " + num : ""}`);
+  await new Promise(r => setTimeout(r, 400));
+  fecharScanner();
+  if (jaTem) {
+    avisar(`📰 Você já tem: ${jaTem.titulo}`);
+    abrirFicha(jaTem.id);
+    return false;
+  }
+  abrirFormularioRevista(codigo, num);
+  return false;
+}
+
+function abrirFormularioRevista(codigo, num) {
+  const conhecida = revistaConhecida(codigo);
+  if ($("janela").open && !editandoId) {
+    // leitor aberto de dentro do formulário: só preenche os campos
+    const p = presetRevista(codigo, num);
+    for (const [campo, valor] of Object.entries(p)) {
+      if (campo !== "capaSugerida" && form.elements[campo] && valor !== "" && (!form.elements[campo].value || campo === "volume" || campo === "codigoBarras"))
+        form.elements[campo].value = valor;
+    }
+  } else {
+    abrirFormulario(null, presetRevista(codigo, num));
+  }
+  const nome = conhecida ? escapar(conhecida.base.serie || conhecida.base.titulo) : "";
+  $("resultadosOnline").innerHTML = conhecida
+    ? `<p>📰 Revista reconhecida: <b>${nome}</b>${num ? `, edição <b>${num}</b>` : ""}.
+       ${num ? "Confira e salve." : "Não consegui ler o número pequeno da edição: digite no campo <b>Volume</b>."}</p>`
+    : `<p>📰 Isso é um <b>código de revista</b> (${codigo})${num ? `, edição <b>${num}</b>` : ""}.
+       Não existe base online de revistas, então preencha o <b>Título</b> e a <b>Série</b> (o nome da revista) uma vez:
+       nas próximas edições o app reconhece sozinho pelo código.</p>
+       ${num ? "" : `<p class="dica">Não li o número pequeno da edição: digite no campo <b>Volume</b>.</p>`}`;
 }
 
 // Mostra a lista de câmeras quando o aparelho tem mais de uma
@@ -193,14 +344,15 @@ function fecharScanner() {
 }
 
 /* ---- Modo "escanear vários": busca e já salva cada livro ---- */
-function registrarLeitura(texto, tipo, isbn = "") {
+function registrarLeitura(texto, tipo, isbn = "", revista = null) {
   const li = document.createElement("li");
   li.className = tipo;
   li.textContent = texto;
-  if (isbn) {
+  if (isbn || revista) {
     const b = document.createElement("button");
     b.type = "button"; b.className = "link"; b.textContent = "adicionar à mão";
-    b.dataset.isbnManual = isbn;
+    if (isbn) b.dataset.isbnManual = isbn;
+    if (revista) { b.dataset.revistaCodigo = revista.codigo; b.dataset.revistaNum = revista.num || ""; }
     li.append(" ", b);
   }
   $("scannerLista").prepend(li);
@@ -226,6 +378,10 @@ async function adicionarRapido(isbn) {
 
 // "adicionar à mão": fecha o leitor e abre o formulário com o ISBN
 $("scannerLista").addEventListener("click", (e) => {
+  if (e.target.dataset.revistaCodigo) {
+    fecharScanner();
+    return abrirFormularioRevista(e.target.dataset.revistaCodigo, Number(e.target.dataset.revistaNum) || null);
+  }
   const isbn = e.target.dataset.isbnManual;
   if (!isbn) return;
   fecharScanner();

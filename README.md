@@ -46,6 +46,8 @@ o app consulta sem ela automaticamente.
 - Filtros por tipo, status, gênero, editora, tags, autor e mês de leitura
 - Ações em lote, completar dados online, desfazer
 - Leitura do código de barras (ISBN) com a câmera, inclusive vários livros seguidos
+- **Revistas**: lê o código da revista e o número pequeno da edição (01, 02…). Na 1ª vez você dá o nome;
+  nas próximas edições o app reconhece sozinho
 - App instalável (PWA) que abre sem internet
 - Renomear e juntar coleções, com aviso de coleções repetidas
 - Visual limpo: barra de abas embaixo no celular, botão + flutuante, filtros escondidos em "Filtros"
@@ -91,7 +93,7 @@ sw.js                         service worker: guarda os arquivos para abrir offl
 manifest.webmanifest          nome, ícones e cores do app
 icones/                       ícones do app
 supabase/estrutura.sql        tabela e regras de segurança do banco na nuvem
-js/vendor/                    bibliotecas: ZXing (códigos de barras), supabase-js (nuvem) e ExcelJS (Excel)
+js/vendor/                    bibliotecas: zxing-wasm (códigos de barras), supabase-js (nuvem) e ExcelJS (Excel)
 ```
 
 Os arquivos de `js/` são carregados **em ordem** (veja o fim do `index.html`):

@@ -6,6 +6,7 @@ const form = $("formulario");
 // preset: valores para começar um item novo (ex.: próximo volume de uma coleção)
 function abrirFormulario(item, preset = null) {
   form.reset();
+  form.elements.codigoBarras.value = "";   // campo escondido: o reset não limpa
   limparBusca();
   limparOrigem();
   capaOrigem = item?.origem?.capa || (item?.capa ? "manual" : "");
@@ -19,7 +20,7 @@ function abrirFormulario(item, preset = null) {
 
   if (item) {
     // preenche cada campo com o valor salvo
-    for (const campo of ["tipo", "status", "titulo", "serie", "volume", "autor", "editora", "ano", "paginas", "isbn", "nota", "obs", "totalSerie"]) {
+    for (const campo of ["tipo", "status", "titulo", "serie", "volume", "autor", "editora", "ano", "paginas", "isbn", "nota", "obs", "totalSerie", "codigoBarras"]) {
       form.elements[campo].value = item[campo] ?? "";
     }
     form.elements.preco.value = item.preco ?? "";
@@ -217,6 +218,7 @@ form.addEventListener("submit", async (e) => {
     paginas: d.paginas.value ? Number(d.paginas.value) : null,
     totalSerie: d.totalSerie.value ? Number(d.totalSerie.value) : null,
     isbn: d.isbn.value.replace(/[^0-9Xx]/g, ""),  // guarda só números
+    codigoBarras: d.codigoBarras.value,           // revistas (igual em todas as edições)
     nota: Number(d.nota.value),
     obs: d.obs.value.trim(),
     capa: capaAtual,
