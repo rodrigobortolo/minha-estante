@@ -35,20 +35,44 @@ function adicionarPendente(id, apagar = false) {
 // Uma linha da tabela no Supabase a partir de um item
 const linha = (item) => ({ user_id: usuario.id, id: item.id, dados: item });
 
+// Divide uma lista grande em pedaços (o Supabase tem limites por pedido)
+const emPedacos = (lista, tamanho) =>
+  Array.from({ length: Math.ceil(lista.length / tamanho) }, (_, n) => lista.slice(n * tamanho, (n + 1) * tamanho));
+
 async function enviarItens(lista) {
-  if (!lista.length) return;
-  const { error } = await nuvem.from(TABELA_NUVEM).upsert(lista.map(linha), { onConflict: "user_id,id" });
-  if (error) throw error;
+  for (const pedaco of emPedacos(lista, 500)) {
+    const { error } = await nuvem.from(TABELA_NUVEM).upsert(pedaco.map(linha), { onConflict: "user_id,id" });
+    if (error) throw error;
+  }
 }
 async function apagarNaNuvem(ids) {
-  if (!ids.length) return;
-  const { error } = await nuvem.from(TABELA_NUVEM).delete().eq("user_id", usuario.id).in("id", ids);
-  if (error) throw error;
+  for (const pedaco of emPedacos(ids, 100)) {
+    const { error } = await nuvem.from(TABELA_NUVEM).delete().eq("user_id", usuario.id).in("id", pedaco);
+    if (error) throw error;
+  }
 }
+
+// O Supabase devolve NO MÁXIMO 1.000 linhas por consulta. Por isso buscamos
+// em páginas (0–999, 1000–1999, …) até ter todas. O "count" diz quantas são
+// no total, então sabemos quando parar mesmo se o limite da página for outro.
+const PAGINA_NUVEM = 1000;
 async function buscarTudoNaNuvem() {
-  const { data, error } = await nuvem.from(TABELA_NUVEM).select("id, dados");
-  if (error) throw error;
-  return data.map(l => l.dados).filter(i => i && i.id && i.titulo);
+  const linhas = [];
+  let total = Infinity;
+  while (linhas.length < total) {
+    const { data, error, count } = await nuvem.from(TABELA_NUVEM)
+      .select("id, dados", { count: "exact" })
+      .order("id")
+      .range(linhas.length, linhas.length + PAGINA_NUVEM - 1);
+    if (error) throw error;
+    if (typeof count === "number") total = count;
+    if (!data.length) break;
+    linhas.push(...data);
+    if (typeof count !== "number" && data.length < PAGINA_NUVEM) break;
+  }
+  // segurança: se não veio tudo, não deixamos o espelho apagar nada
+  if (Number.isFinite(total) && linhas.length < total) throw new Error(`Nuvem: vieram ${linhas.length} de ${total}`);
+  return linhas.map(l => l.dados).filter(i => i && i.id && i.titulo);
 }
 
 // Envia o que ficou na fila. Devolve true se a fila ficou vazia.
