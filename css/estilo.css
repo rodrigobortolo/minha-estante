@@ -738,3 +738,4 @@ body.selecionando #aviso { bottom: calc(150px + env(safe-area-inset-bottom)); }
 .rc-item figcaption { font-size: 12px; line-height: 1.25; overflow-wrap: anywhere; }
 .rc-item small { display: block; color: var(--suave); font-size: 11px; }
 #relatorioCapas .rodape-form .espaco { flex: 1; }
+.alerta-dados { background: #fff4d6; color: #5a4300; border: 1px solid #f0d58a; border-radius: 8px; padding: 8px 10px; font-size: 14px; }

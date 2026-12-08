@@ -197,7 +197,7 @@ let modoColecao = "";      // "", "renomear" ou "juntar"
 const PALAVRAS_IGNORAR = new Set(["o", "a", "os", "as", "de", "da", "do", "das", "dos", "e", "the",
   "livro", "livros", "vol", "volume", "volumes", "edicao", "ed", "colecao", "serie", "tomo"]);
 function nomeBase(nome) {
-  return (nome || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase()
+  return String(nome ?? "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase()
     .split(/[^a-z0-9]+/).filter(p => p && !PALAVRAS_IGNORAR.has(p)).join("");
 }
 function parecidas(a, b) {

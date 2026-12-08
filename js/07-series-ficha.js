@@ -368,8 +368,21 @@ async function excluirItem(id) {
   return true;
 }
 
+// Arruma itens com dados "tortos" (ex.: título ou ISBN que vieram como número
+// de uma planilha). Só na memória: o que está salvo não muda.
+const CAMPOS_TEXTO = ["titulo", "serie", "autor", "editora", "isbn", "obs", "codigoBarras", "dataLeitura", "tipo", "status"];
+const CAMPOS_NUMERO = ["volume", "totalSerie", "ano", "paginas", "nota", "paginaAtual"];
+function sanear(i) {
+  const x = { ...i };
+  for (const c of CAMPOS_TEXTO) if (x[c] !== undefined && x[c] !== null && typeof x[c] !== "string") x[c] = String(x[c]);
+  for (const c of CAMPOS_NUMERO) if (typeof x[c] === "string") x[c] = x[c].trim() === "" ? null : (Number(x[c]) || null);
+  for (const c of ["tags", "generos"]) if (!Array.isArray(x[c])) x[c] = x[c] ? String(x[c]).split(",").map(t => t.trim()).filter(Boolean) : [];
+  if (!x.titulo) x.titulo = "(sem título)";
+  return x;
+}
+
 async function recarregar() {
-  itens = await bd.listar();
+  itens = (await bd.listar()).map(sanear);
   desenhar();
   // se o painel da coleção estiver aberto, atualiza ele também
   if ($("colecao").open && colecaoAtual) abrirColecao(colecaoAtual, true);

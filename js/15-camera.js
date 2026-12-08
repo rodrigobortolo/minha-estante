@@ -95,11 +95,14 @@ async function abrirScanner(cameraId = "") {
       // modo normal: fecha e preenche o formulário
       $("scanner").classList.add("lido");
       statusScanner(`✅ ISBN ${isbn}`);
-      setTimeout(() => {
+      // número pequeno ao lado do ISBN (2 dígitos): em coleções costuma ser o volume
+      const numeroNoCodigo = /^\d{2}$/.test(edicaoLida) ? Number(edicaoLida) : null;
+      setTimeout(async () => {
         fecharScanner();
         if (!$("janela").open) abrirFormulario(null);
         $("termoOnline").value = isbn;
-        buscarOnlineComBotao();
+        await buscarOnlineComBotao();
+        conferirNumeroDoCodigo(numeroNoCodigo);
       }, 400);
       return;
     }
@@ -409,3 +412,20 @@ $("scannerCamera").addEventListener("change", (e) => {
 
 $("btnScanner").addEventListener("click", () => abrirScanner());
 $("btnEscanear").addEventListener("click", () => abrirScanner());
+
+// O código tinha um número pequeno (ex.: "05") e a busca trouxe outro volume
+// (ex.: 10)? Pode ser cadastro errado na base: avisamos para você conferir.
+function conferirNumeroDoCodigo(numero) {
+  if (!numero || !$("janela").open) return;
+  const d = form.elements;
+  const volume = Number(d.volume.value) || null;
+  const caixa = $("resultadosOnline");
+  if (!volume) {
+    d.volume.value = numero;           // a busca não trouxe volume: usamos o do código
+    caixa.insertAdjacentHTML("beforeend", `<p class="dica">🔢 Usei o volume <b>${numero}</b> do número pequeno ao lado do código de barras.</p>`);
+  } else if (volume !== numero) {
+    caixa.insertAdjacentHTML("beforeend", `
+      <p class="alerta-dados">⚠️ O número ao lado do código de barras é <b>${numero}</b>, mas a busca trouxe o volume <b>${volume}</b>.
+      A base online pode ter este ISBN cadastrado errado: confira o título e o volume antes de salvar.</p>`);
+  }
+}

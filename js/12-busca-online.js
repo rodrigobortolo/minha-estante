@@ -452,7 +452,8 @@ async function buscarOnline() {
     } else {
       mostrarResultados(lista);   // título: o usuário escolhe
     }
-  } catch {
+  } catch (erro) {
+    console.warn("Busca online:", erro);
     if (minhaBusca !== numeroBusca) return;
     caixa.innerHTML = "<p>Não consegui buscar agora. Verifique sua internet e tente de novo.</p>";
   }

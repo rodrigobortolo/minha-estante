@@ -152,11 +152,11 @@ form.addEventListener("change", (e) => {
 let ignorarDuplicado = false;
 
 function normalizar(texto) {
-  return (texto || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "")
+  return String(texto ?? "").normalize("NFD").replace(/[\u0300-\u036f]/g, "")
                       .toLowerCase().replace(/[^a-z0-9]/g, "");
 }
 function isbnPadrao(isbn) {
-  const limpo = (isbn || "").replace(/[^0-9Xx]/g, "").toUpperCase();
+  const limpo = String(isbn ?? "").replace(/[^0-9Xx]/g, "").toUpperCase();
   return limpo.length === 10 ? isbn10para13(limpo) : limpo;
 }
 function acharDuplicado(id, titulo, volume, isbn) {
