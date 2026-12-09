@@ -71,6 +71,8 @@ const COLUNAS_CSV = [
   ["volume", "Volume"], ["totalSerie", "Total da série"], ["autor", "Autor"], ["editora", "Editora"],
   ["ano", "Ano"], ["paginas", "Páginas"], ["isbn", "ISBN"], ["nota", "Nota"], ["preco", "Preço"],
   ["dataLeitura", "Lido em"], ["favorito", "Favorito"], ["generos", "Gêneros"], ["tags", "Tags"], ["obs", "Observações"],
+  ["dataCompra", "Data da compra"], ["lojaCompra", "Loja"], ["valorEstimado", "Valor estimado"],
+  ["estado", "Estado"], ["especial", "Edição especial"], ["numeracao", "Numeração"],
 ];
 const NOMES_STATUS = { tenho: "Tenho", lendo: "Lendo", lido: "Lido", desejo: "Lista de desejos" };
 
@@ -81,7 +83,10 @@ function valorCSV(i, campo) {
   if (campo === "status") return NOMES_STATUS[v] || v;
   if (campo === "favorito") return v ? "sim" : "";
   if (campo === "tags" || campo === "generos") return (v || []).join(", ");
-  if (campo === "preco") return Number(v).toFixed(2).replace(".", ",");
+  if (campo === "preco" || campo === "valorEstimado") return Number(v).toFixed(2).replace(".", ",");
+  if (campo === "estado") return NOMES_ESTADO[v] || v;
+  if (campo === "especial") return (v || []).map(e => NOMES_ESPECIAL[e] || e).join(", ");
+  if (campo === "dataCompra") return new Date(v + "T12:00").toLocaleDateString("pt-BR");
   if (campo === "dataLeitura") return new Date(v + "T12:00").toLocaleDateString("pt-BR");
   // ISBN com hífen depois do 978: assim o Excel trata como texto e não estraga o número
   if (campo === "isbn") return String(v).length === 13 ? `${String(v).slice(0, 3)}-${String(v).slice(3)}` : v;
@@ -138,12 +143,15 @@ function lerCSV(texto) {
 const SINONIMOS_CSV = {
   id: ["id", "idnaoaltere", "codigo", "codigointerno"],
   titulo: ["titulo", "title", "nome", "obra"], tipo: ["tipo", "type", "formato"],
-  status: ["status", "situacao", "estado"], serie: ["serie", "colecao", "series", "seriecolecao"],
+  status: ["status", "situacao"], serie: ["serie", "colecao", "series", "seriecolecao"],
   volume: ["volume", "vol", "numero", "n", "edicao"], totalSerie: ["totaldaserie", "totalserie", "totalvolumes", "totaldevolumes"],
   autor: ["autor", "autores", "author", "authors", "escritor"], editora: ["editora", "publisher"],
   ano: ["ano", "year", "anodepublicacao"], paginas: ["paginas", "pages", "numerodepaginas"],
   isbn: ["isbn", "isbn13", "isbn10", "ean", "codigodebarras"], nota: ["nota", "rating", "avaliacao", "estrelas"],
-  preco: ["preco", "precopago", "valor", "price"], dataLeitura: ["lidoem", "dataleitura", "datadeleitura", "lido", "dataread"],
+  preco: ["preco", "precopago", "price"],
+  dataCompra: ["datadacompra", "datacompra", "compradoem", "compra"], lojaCompra: ["loja", "lojadacompra", "ondecomprei"],
+  valorEstimado: ["valorestimado", "valoratual", "valor"], estado: ["estado", "conservacao", "estadodeconservacao"],
+  especial: ["edicaoespecial", "especial", "especiais"], numeracao: ["numeracao", "tiragem"], dataLeitura: ["lidoem", "dataleitura", "datadeleitura", "lido", "dataread"],
   favorito: ["favorito", "fav", "favorite"], tags: ["tags", "etiquetas", "marcadores"],
   generos: ["generos", "genero", "genre", "genres", "categoria", "categorias"],
   obs: ["observacoes", "obs", "notas", "sinopse", "descricao", "comentarios"],
@@ -153,7 +161,7 @@ const SINONIMOS_CSV = {
 function converterCSV(campo, v) {
   // do Excel podem vir números e datas, não só texto
   if (v instanceof Date) {
-    if (campo === "dataLeitura") return v.toISOString().slice(0, 10);   // o Excel guarda datas em UTC
+    if (campo === "dataLeitura" || campo === "dataCompra") return v.toISOString().slice(0, 10);   // o Excel guarda datas em UTC
     v = v.toLocaleDateString("pt-BR");
   }
   if (typeof v === "number") v = String(v);
@@ -174,12 +182,16 @@ function converterCSV(campo, v) {
     case "volume": if (/^0+$/.test(String(v).trim())) return 0;   // volume 0 existe (ex.: Jujutsu Kaisen 0)
       // segue igual aos outros números
     case "totalSerie": case "ano": case "paginas": return numero(v) ? Math.round(numero(v)) : null;
-    case "preco": return numero(v);
+    case "preco": case "valorEstimado": return numero(v);
+    case "estado": return Object.keys(NOMES_ESTADO).find(k => normalizar(NOMES_ESTADO[k]) === n || k === n) || null;
+    case "especial": return v.split(/[,|]/).map(t => normalizar(t.trim())).filter(Boolean)
+      .map(t => Object.keys(NOMES_ESPECIAL).find(k => normalizar(NOMES_ESPECIAL[k]) === t || k === t) || null).filter(Boolean);
     case "nota": {
       const estrelas = (v.match(/★/g) || []).length;
       const nota = estrelas || Math.round(numero(v) || 0);
       return Math.max(0, Math.min(5, nota)) || null;
     }
+    case "dataCompra":
     case "dataLeitura": {
       const br = v.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})/);
       if (br) return `${br[3]}-${br[2].padStart(2, "0")}-${br[1].padStart(2, "0")}`;
@@ -209,13 +221,15 @@ async function importarLinhas(linhas, origemNome) {
     const t = normalizar(String(titulo ?? ""));
     return Object.keys(SINONIMOS_CSV).find(campo => SINONIMOS_CSV[campo].includes(t)) || null;
   });
+  // duas colunas para o mesmo campo? vale só a primeira (a outra é ignorada)
+  mapa.forEach((campo, col) => { if (campo && mapa.indexOf(campo) !== col) mapa[col] = null; });
   if (!mapa.includes("titulo")) return avisar('Não achei a coluna "Título". Baixe o modelo no menu ⋯.');
 
   const porId = new Map(itens.map(i => [i.id, i]));
   const idsUsados = new Set();
   const novos = [], antigos = [], atualizados = [];
   let repetidos = 0, semTitulo = 0, semMudanca = 0;
-  const vazioCampo = { tags: [], generos: [], favorito: false, nota: 0 };
+  const vazioCampo = { tags: [], generos: [], especial: [], favorito: false, nota: 0 };
   const jaExiste = (it) => [...itens, ...novos].some(x =>
     (it.isbn && isbnPadrao(x.isbn) === isbnPadrao(it.isbn)) ||
     (normalizar(x.titulo) === normalizar(it.titulo) && (x.volume || 0) === (it.volume || 0)));
@@ -294,14 +308,14 @@ async function importarLinhas(linhas, origemNome) {
    • a 1ª linha e o título congelados, e filtros no cabeçalho;
    • uma aba "Como usar" com as instruções.
 ------------------------------------------------------------------ */
-const LARGURAS_XLSX = { id: 14, titulo: 42, tipo: 10, status: 15, serie: 28, volume: 8, totalSerie: 9, autor: 26,
+const LARGURAS_XLSX = { dataCompra: 12, lojaCompra: 16, valorEstimado: 12, estado: 11, especial: 22, numeracao: 11, id: 14, titulo: 42, tipo: 10, status: 15, serie: 28, volume: 8, totalSerie: 9, autor: 26,
   editora: 20, ano: 7, paginas: 8, isbn: 16, nota: 6, preco: 10, dataLeitura: 12, favorito: 9, generos: 24, tags: 20, obs: 40 };
 
 function valorExcel(i, campo) {
   const v = i[campo];
   if (v === null || v === undefined || v === "") return null;
   if (campo === "volume" && Number(v) === 0) return 0;
-  if (["volume", "totalSerie", "ano", "paginas", "preco"].includes(campo)) return Number(v) || null;
+  if (["volume", "totalSerie", "ano", "paginas", "preco", "valorEstimado"].includes(campo)) return Number(v) || null;
   if (campo === "nota") return v ? Number(v) : null;
   if (campo === "isbn") return String(v);             // texto: o Excel não estraga o número
   if (campo === "favorito") return v ? "sim" : null;
@@ -334,6 +348,7 @@ async function exportarExcel(lista = itens, nome = `minha-estante-${hojeISO()}.x
   ws.getColumn("id").font = { color: { argb: "FF9B9A94" } };
   ws.getColumn("isbn").numFmt = "@";                  // ISBN sempre como texto
   ws.getColumn("preco").numFmt = '"R$" #,##0.00';
+  ws.getColumn("valorEstimado").numFmt = '"R$" #,##0.00';
   ws.autoFilter = { from: { row: 1, column: 1 }, to: { row: 1, column: COLUNAS_CSV.length } };
 
   // listas de escolha (até 300 linhas a mais, para você adicionar itens)
@@ -341,6 +356,7 @@ async function exportarExcel(lista = itens, nome = `minha-estante-${hojeISO()}.x
     tipo: '"HQ,Mangá,Revista,Livro"',
     status: '"Tenho,Lendo,Lido,Lista de desejos"',
     favorito: '"sim,não"',
+    estado: '"Lacrado,Novo,Ótimo,Bom,Regular,Danificado"',
   };
   const ultima = ordenados.length + 300;
   for (const [campo, formula] of Object.entries(listas)) {

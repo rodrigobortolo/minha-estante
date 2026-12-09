@@ -54,7 +54,7 @@ function abrirColecao(chave, manterRolagem = false) {
   const media = notas.length ? notas.reduce((a, b) => a + b, 0) / notas.length : 0;
   const lidos = s.itens.filter(i => i.status === "lido").length;
   const primeiro = s.itens.find(i => i.volume === 1) || s.itens[0];
-  const sinopse = primeiro.obs || (s.itens.find(i => i.obs) || {}).obs || "";
+  const sinopse = (s.itens.find(i => i.sinopseColecao) || {}).sinopseColecao || primeiro.obs || (s.itens.find(i => i.obs) || {}).obs || "";
   const pct = s.total ? Math.round(s.tenho.length / s.total * 100) : 100;
   // próximo volume = o primeiro número que ainda não tem nenhum item (nem na lista de desejos)
   const semItem = s.faltam.filter(v => !s.itens.some(i => i.volume === v));
@@ -73,6 +73,10 @@ function abrirColecao(chave, manterRolagem = false) {
   const resumo = [`<b>${s.tenho.length} de ${s.total || "?"}</b>`, `${lidos} ${lidos === 1 ? "lido" : "lidos"}`];
   if (s.faltam.length) resumo.push(`faltam ${faixas(s.faltam)}`); else resumo.push("completa");
   if (media) resumo.push(`★ ${media.toFixed(1).replace(".", ",")}`);
+  const situacoes = { FINISHED: "🏁 série finalizada", RELEASING: "📖 em publicação", HIATUS: "⏸️ em hiato", CANCELLED: "✖️ cancelada" };
+  if (situacoes[s.situacao]) resumo.push(situacoes[s.situacao]);
+  else if (s.finalizada === true) resumo.push("🏁 série finalizada");
+  else if (s.finalizada === false) resumo.push("📖 em publicação");
   if (s.lancamento) resumo.push(`📅 vol. ${s.lancamento.volume || "?"} em ${dataCurta(s.lancamento.data)}`);
 
   $("colecaoConteudo").innerHTML = `
@@ -104,6 +108,7 @@ function abrirColecao(chave, manterRolagem = false) {
             <button type="button" data-col-acao="total">🔢 Total de volumes (${s.total || "?"})</button>
             <button type="button" data-col-acao="lancamento">📅 Próximo lançamento</button>
             <button type="button" data-col-acao="capas">🖼️ Procurar capas</button>
+            <button type="button" data-col-acao="anilist">🎌 Dados do AniList</button>
             <button type="button" data-col-acao="renomear">✏️ Renomear coleção</button>
             <button type="button" data-col-acao="juntar">🔗 Juntar com outra coleção</button>
             <button type="button" data-col-acao="grade">📚 Ver volumes na estante</button>
@@ -207,6 +212,7 @@ function parecidas(a, b) {
 
 function blocoEdicaoColecao(s) {
   if (modoColecao === "lancamento") return blocoLancamento(s);
+  if (modoColecao === "anilist") return blocoAnilist(s);
   if (modoColecao === "total") return `
     <div class="col-edicao">
       <label>Total de volumes da coleção: <input id="colTotal" type="number" min="1" value="${s.total || ""}" aria-label="Total de volumes"></label>

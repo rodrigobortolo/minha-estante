@@ -235,6 +235,28 @@
         <input name="dataLeitura" type="date">
       </label>
 
+      <details class="campos-extra cheio" id="maisDetalhes">
+        <summary>💰 Compra e ⭐ colecionador <small>(opcional)</small></summary>
+        <div class="campos-extra-grade">
+          <label>Data da compra <input name="dataCompra" type="date"></label>
+          <label>Loja <input name="lojaCompra" list="listaLojas" placeholder="Ex.: Amazon, banca" autocomplete="off"></label>
+          <label><span>Valor estimado hoje (R$) <small>(se vale mais/menos)</small></span>
+            <input name="valorEstimado" type="number" min="0" step="0.01" inputmode="decimal" placeholder="Ex.: 120,00"></label>
+          <label>Estado
+            <select name="estado"><option value="">—</option><option value="lacrado">Lacrado</option><option value="novo">Novo</option>
+            <option value="otimo">Ótimo</option><option value="bom">Bom</option><option value="regular">Regular</option><option value="danificado">Danificado</option></select></label>
+          <fieldset class="especiais cheio"><legend>Edição especial</legend>
+            <label class="marcar"><input type="checkbox" name="especial" value="variante"> Capa variante</label>
+            <label class="marcar"><input type="checkbox" name="especial" value="autografado"> Autografado</label>
+            <label class="marcar"><input type="checkbox" name="especial" value="limitada"> Edição limitada</label>
+            <label class="marcar"><input type="checkbox" name="especial" value="primeira"> 1ª edição</label>
+            <label class="marcar"><input type="checkbox" name="especial" value="brinde"> Com brinde/extras</label>
+          </fieldset>
+          <label>Numeração <input name="numeracao" placeholder="Ex.: 123/500" autocomplete="off"></label>
+        </div>
+      </details>
+      <datalist id="listaLojas"></datalist>
+
       <label><span>Gêneros <small>(vírgula separa)</small></span>
         <input name="generos" placeholder="Ex.: Ficção científica, Drama" autocomplete="off">
       </label>
@@ -326,6 +348,16 @@
         <label>Remover gêneros
           <input name="generosMenos" placeholder="Ex.: Cartoons">
         </label>
+        <label>Preço pago (R$)
+          <input name="preco" type="number" min="0" step="0.01" inputmode="decimal" placeholder="(não mudar)">
+        </label>
+        <label class="marcar"><input name="dividirPreco" type="checkbox"> Dividir o preço entre os selecionados <small>(ex.: um box)</small></label>
+        <label>Data da compra <input name="dataCompra" type="date"></label>
+        <label>Loja <input name="lojaCompra" list="listaLojas" placeholder="(não mudar)"></label>
+        <label>Estado
+          <select name="estado"><option value="">(não mudar)</option><option value="lacrado">Lacrado</option><option value="novo">Novo</option>
+            <option value="otimo">Ótimo</option><option value="bom">Bom</option><option value="regular">Regular</option><option value="danificado">Danificado</option></select>
+        </label>
         <label>Nota
           <select name="nota"><option value="">(não mudar)</option><option value="0">Sem nota</option>
             <option value="1">★</option><option value="2">★★</option><option value="3">★★★</option>
@@ -342,6 +374,23 @@
       <button type="submit" class="btn principal" id="aplicarLote">Aplicar</button>
     </div>
   </form>
+</dialog>
+
+<!-- RETROSPECTIVA DO ANO -->
+<dialog id="retro" aria-labelledby="retroTitulo">
+  <div class="form-dialogo">
+    <h2 id="retroTitulo">✨ Retrospectiva</h2>
+    <div class="rolagem retro-corpo">
+      <p id="retroStatus" class="dica"></p>
+      <img id="retroImagem" alt="Imagem da retrospectiva do ano">
+    </div>
+    <div class="rodape-form">
+      <button type="button" class="btn" id="retroFechar">Fechar</button>
+      <span class="espaco"></span>
+      <button type="button" class="btn" id="retroCompartilhar" hidden>📤 Compartilhar</button>
+      <button type="button" class="btn principal" id="retroBaixar">⬇️ Baixar imagem</button>
+    </div>
+  </div>
 </dialog>
 
 <!-- RELATÓRIO DA BUSCA DE CAPAS -->
@@ -468,5 +517,7 @@
 <script src="js/18-colecoes-extra.js" defer></script>
 <script src="js/19-pagina-inicial.js" defer></script>
 <script src="js/20-arrumar-loja.js" defer></script>
+<script src="js/21-retrospectiva.js" defer></script>
+<script src="js/22-anilist.js" defer></script>
 </body>
 </html>

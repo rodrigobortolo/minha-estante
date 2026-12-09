@@ -774,3 +774,47 @@ body.selecionando #aviso { bottom: calc(150px + env(safe-area-inset-bottom)); }
 .loja-resultado.nao, .loja-resultado.duvida { background: var(--papel-2); border-color: var(--borda-forte); color: var(--tinta); }
 .loja-resultado.buscando { background: var(--papel-2); border-color: var(--borda); color: var(--suave); }
 .loja-botoes { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 6px; }
+
+/* ---------- 26. COMPRA E COLECIONADOR (formulário) ---------- */
+.campos-extra { border: 1px solid var(--borda); border-radius: var(--raio); padding: 0 12px; background: var(--papel); }
+.campos-extra summary { cursor: pointer; padding: 10px 0; font-weight: 600; font-size: 14px; }
+.campos-extra summary small { font-weight: 400; color: var(--suave); }
+.campos-extra-grade { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 12px; padding-bottom: 12px; }
+.campos-extra-grade .cheio { grid-column: 1 / -1; }
+@media (max-width: 520px) { .campos-extra-grade { grid-template-columns: 1fr; } }
+.especiais { border: 0; padding: 0; margin: 0; display: flex; flex-wrap: wrap; gap: 4px 14px; }
+.especiais legend { font-size: 13px; color: var(--suave); padding: 0; margin-bottom: 4px; }
+
+/* ---------- 27. ESTATÍSTICAS NOVAS ---------- */
+.stats-topo { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; margin-bottom: 12px; }
+.stats-topo h3 { flex: 1; }
+.stats h4 { margin: 14px 0 6px; font-size: 14px; font-weight: 600; }
+.numero small { display: block; font-size: 12px; color: var(--suave); margin-top: 2px; }
+.positivo { color: #12a37f; }
+.valiosos { display: grid; gap: 6px; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); margin-top: 8px; }
+.valioso { all: unset; box-sizing: border-box; cursor: pointer; display: flex; justify-content: space-between; gap: 10px; padding: 8px 10px;
+  border: 1px solid var(--borda); border-radius: 8px; font-size: 14px; background: var(--papel); }
+.valioso:hover { border-color: var(--borda-forte); }
+.valioso span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.valioso b { white-space: nowrap; font-variant-numeric: tabular-nums; }
+.mes b { font-size: 11px; white-space: nowrap; }
+
+/* ---------- 28. RETROSPECTIVA E ANILIST ---------- */
+.retro-corpo { display: grid; justify-items: center; }
+#retroImagem { width: min(100%, 360px); aspect-ratio: 9 / 16; border-radius: 14px; box-shadow: var(--sombra); background: var(--papel-2); }
+.ani-busca { display: flex; gap: 8px; flex-wrap: wrap; }
+.ani-busca input { flex: 1 1 200px; min-height: 38px; border: 1px solid var(--borda); border-radius: 8px; padding: 0 10px; background: var(--papel); color: var(--tinta); font: inherit; }
+.ani-lista { display: grid; gap: 6px; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); }
+.ani-opcao { all: unset; box-sizing: border-box; cursor: pointer; display: flex; gap: 10px; align-items: center; padding: 6px;
+  border: 1px solid var(--borda); border-radius: 8px; background: var(--papel); }
+.ani-opcao.ativo { border-color: var(--acento); box-shadow: 0 0 0 2px var(--acento-suave); }
+.ani-opcao img { width: 42px; aspect-ratio: 2 / 3; object-fit: cover; border-radius: 4px; flex: none; }
+.ani-opcao span { display: grid; min-width: 0; }
+.ani-opcao b { font-size: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ani-opcao small { font-size: 12px; color: var(--suave); }
+.ani-aplicar { display: grid; gap: 6px; margin-top: 10px; }
+.ani-aplicar small { color: var(--suave); }
+.col-edicao.ani { display: grid; gap: 8px; }
+.ani-aplicar label.marcar { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 8px; margin: 0; font-size: 14px; }
+.ani-aplicar label.marcar input { flex: none; margin: 0; }
+.ani-aplicar .btn { justify-self: start; margin-top: 4px; }

@@ -87,6 +87,7 @@ function desenharInicio() {
         <button type="button" class="btn principal" data-inicio="escanear">📷 Escanear</button>
         <button type="button" class="btn" data-inicio="novo">+ Adicionar</button>
         <button type="button" class="btn" data-inicio="colecao">🗂️ Nova coleção</button>
+        <button type="button" class="btn" data-retro="abrir">✨ Retrospectiva ${agora.getFullYear()}</button>
         <button type="button" class="btn" data-inicio="mapa">🔢 Mapa</button>
         <button type="button" class="btn" data-inicio="faltantes">✅ Faltantes</button>
         <button type="button" class="btn ${problemas ? "com-aviso" : ""}" data-inicio="arrumar">🧹 Arrumar${problemas ? ` <span class="bolinha">${problemas}</span>` : ""}</button>

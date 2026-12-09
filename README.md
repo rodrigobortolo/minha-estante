@@ -70,6 +70,13 @@ o app consulta sem ela automaticamente.
   totais de volumes e itens sem número, e corrige com um toque (com Desfazer)
 - **Modo loja** (no leitor de código): só consulta — diz se você já tem, se está na lista de desejos
   ou se falta na sua coleção; com "Comprei!" e "Lista de desejos"
+- **Compra e colecionador** (no item, em lote e no Excel): data da compra, loja, valor estimado, estado de conservação,
+  edição especial (capa variante, autografado, edição limitada, 1ª edição, brinde) e numeração. Em lote dá para
+  **dividir o preço de um box** entre os volumes
+- **Números** reorganizados: gastos (por mês, coleção, editora, tipo e loja), valor da coleção, coleções
+  (completas, maiores, mais perto de completar), edições especiais, estado, leitura e acervo
+- **AniList** (painel da coleção → ⋯): total de volumes da edição japonesa, gêneros, sinopse e situação da série
+- **Retrospectiva do ano**: imagem no formato de stories para baixar ou compartilhar
 - Backup (.json), CSV e atalhos de teclado (aperte `?`)
 
 ## Estrutura
@@ -98,6 +105,8 @@ js/17-app.js                  app instalável (registra o service worker)
 js/18-colecoes-extra.js       mapa e impressão, nova coleção, capas, lançamentos, editora pelo ISBN
 js/19-pagina-inicial.js       página inicial (resumo da estante)
 js/20-arrumar-loja.js         arrumar a estante e modo loja
+js/21-retrospectiva.js        retrospectiva do ano (imagem)
+js/22-anilist.js              dados de mangás pelo AniList
 sw.js                         service worker: guarda os arquivos para abrir offline
 manifest.webmanifest          nome, ícones e cores do app
 icones/                       ícones do app

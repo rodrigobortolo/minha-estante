@@ -6,8 +6,12 @@ let filtroTipo = "";       // "" = todos
 let editandoId = null;     // id do item em edição (null = novo)
 let capaAtual = "";        // imagem da capa em texto (data URL)
 // Versão do site: aumente a cada atualização (aparece no menu ⋯ e na página inicial)
-const VERSAO_APP = "1.15";
-const DATA_VERSAO = "08/12/2026";
+const VERSAO_APP = "1.16";
+const DATA_VERSAO = "09/12/2026";
+
+// Campos de colecionador
+const NOMES_ESTADO = { lacrado: "Lacrado", novo: "Novo", otimo: "Ótimo", bom: "Bom", regular: "Regular", danificado: "Danificado" };
+const NOMES_ESPECIAL = { variante: "Capa variante", autografado: "Autografado", limitada: "Edição limitada", primeira: "1ª edição", brinde: "Com brinde/extras" };
 
 let visao = "inicio";      // "inicio", "itens" (grade), "tabela", "series", "faltantes" ou "stats"
 let colOrdem = "";         // coluna clicada na tabela ("" = usa o seletor "ordem")

@@ -42,6 +42,10 @@ function calcularSeries() {
     // capas guardadas dos volumes que você ainda não tem (veja 18-colecoes-extra.js)
     s.capasVolumes = Object.assign({}, ...s.itens.map(i => i.capasVolumes || {}));
     s.lancamento = (s.itens.find(i => i.proximoLancamento) || {}).proximoLancamento || null;
+    // marcado pelo AniList (ou por você): a série já terminou de ser publicada?
+    const fin = s.itens.find(i => typeof i.serieFinalizada === "boolean");
+    s.finalizada = fin ? fin.serieFinalizada : undefined;
+    s.situacao = (s.itens.find(i => i.situacaoSerie) || {}).situacaoSerie || "";
     return s;
   }).sort((a, b) => a.nome.localeCompare(b.nome, "pt-BR"));
 }
@@ -113,6 +117,10 @@ function abrirFicha(id, manterRolagem = false) {
     ["Autor(es)", i.autor, "autor"], ["Editora", i.editora, "editora"], ["Ano", i.ano, "ano"],
     ["Páginas", i.paginas, "paginas"], ["ISBN", i.isbn, "isbn"],
     ["Preço pago", i.preco ? reais.format(i.preco) : "", "preco"],
+    ["Comprado", [i.dataCompra && new Date(i.dataCompra + "T12:00").toLocaleDateString("pt-BR"), i.lojaCompra].filter(Boolean).join(" · "), "dataCompra"],
+    ["Valor estimado", i.valorEstimado ? reais.format(i.valorEstimado) : "", "valorEstimado"],
+    ["Estado", NOMES_ESTADO[i.estado] || "", "estado"],
+    ["Edição especial", [...(i.especial || []).map(e => NOMES_ESPECIAL[e] || e), i.numeracao && "nº " + i.numeracao].filter(Boolean).join(" · "), "especial"],
     ["Adicionado em", i.criadoEm > 1e12 ? new Date(i.criadoEm).toLocaleDateString("pt-BR") : "", ""],
   ].filter(([, valor]) => valor);
   const origem = i.origem || {};

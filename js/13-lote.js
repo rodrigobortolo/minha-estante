@@ -78,6 +78,7 @@ formLote.addEventListener("submit", async (e) => {
   const mais = listaTags(d.tagsMais.value);
   const menos = listaTags(d.tagsMenos.value).map(t => t.toLowerCase());
   const antigos = itensSelecionados().map(i => ({ ...i }));
+  const quantos = antigos.length || 1;      // para "dividir o preço entre os selecionados"
 
   const novos = antigos.map(antigo => {
     const i = { ...antigo, origem: { ...(antigo.origem || {}) } };
@@ -97,6 +98,13 @@ formLote.addEventListener("submit", async (e) => {
       if (vol) { mudar("serie", d.serie.value.trim() || vol.serie); mudar("volume", vol.volume); }
     }
     if (d.nota.value !== "") mudar("nota", Number(d.nota.value));
+    if (d.preco.value) {
+      const preco = Number(d.preco.value);
+      mudar("preco", d.dividirPreco.checked ? Math.round(preco / quantos * 100) / 100 : preco);
+    }
+    if (d.dataCompra.value) mudar("dataCompra", d.dataCompra.value);
+    if (d.lojaCompra.value.trim()) mudar("lojaCompra", d.lojaCompra.value.trim());
+    if (d.estado.value) mudar("estado", d.estado.value);
     const gMais = listaTags(d.generosMais.value), gMenos = listaTags(d.generosMenos.value).map(g => g.toLowerCase());
     if (gMais.length || gMenos.length) {
       const generos = (i.generos || []).filter(g => !gMenos.includes(g.toLowerCase()));

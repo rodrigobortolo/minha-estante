@@ -11,11 +11,19 @@ function casaFiltroExtra(i) {
     return (i.autor || "").split(",").some(a => a.trim().toLowerCase() === v);
   if (filtroExtra.campo === "editora") return (i.editora || "").trim().toLowerCase() === v;
   if (filtroExtra.campo === "mes") return i.status === "lido" && (i.dataLeitura || "").startsWith(filtroExtra.valor);
+  if (filtroExtra.campo === "sempreco") return !(i.preco > 0);
+  if (filtroExtra.campo === "compra") return (i.dataCompra || "").startsWith(filtroExtra.valor);
+  if (filtroExtra.campo === "especial") return (i.especial || []).includes(filtroExtra.valor);
+  if (filtroExtra.campo === "estado") return i.estado === filtroExtra.valor;
   return true;
 }
 function rotuloFiltroExtra() {
   const { campo, valor } = filtroExtra;
   if (campo === "semcapa") return "Sem capa";
+  if (campo === "sempreco") return "Sem preço";
+  if (campo === "compra") return `Comprados em ${MESES[Number(valor.slice(5, 7)) - 1]}/${valor.slice(0, 4)}`;
+  if (campo === "especial") return NOMES_ESPECIAL[valor] || valor;
+  if (campo === "estado") return `Estado: ${NOMES_ESTADO[valor] || valor}`;
   if (campo === "mes") return `Lidos em ${MESES[Number(valor.slice(5, 7)) - 1]}/${valor.slice(0, 4)}`;
   return `${campo === "autor" ? "Autor" : "Editora"}: ${valor}`;
 }
@@ -24,6 +32,7 @@ function filtrarPor(campo, valor) {
   visao = "itens";
   filtroSerie = "";
   if (campo === "tipo") { filtroTipo = valor; filtroExtra = null; }
+  else if (campo === "serie") { filtroSerie = chaveSerie(valor); filtroExtra = null; }
   else if (campo === "status") { $("filtroStatus").value = valor; filtroExtra = null; }
   else if (campo === "genero") { desenhar(); $("filtroGenero").value = valor; filtroExtra = null; }
   else filtroExtra = { campo, valor };

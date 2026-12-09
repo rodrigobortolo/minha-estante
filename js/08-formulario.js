@@ -6,6 +6,10 @@ const form = $("formulario");
 // preset: valores para começar um item novo (ex.: próximo volume de uma coleção)
 function abrirFormulario(item, preset = null) {
   form.reset();
+  $("maisDetalhes").open = false;
+  // lojas que você já usou viram sugestões
+  $("listaLojas").innerHTML = [...new Set(itens.map(i => (i.lojaCompra || "").trim()).filter(Boolean))].sort()
+    .map(l => `<option value="${escapar(l)}">`).join("");
   tituloAutomatico = false;
   form.elements.codigoBarras.value = "";   // campo escondido: o reset não limpa
   limparBusca();
@@ -25,6 +29,10 @@ function abrirFormulario(item, preset = null) {
       form.elements[campo].value = item[campo] ?? "";
     }
     form.elements.preco.value = item.preco ?? "";
+    for (const campo of ["dataCompra", "lojaCompra", "valorEstimado", "estado", "numeracao"]) form.elements[campo].value = item[campo] ?? "";
+    for (const caixa of form.querySelectorAll('[name="especial"]')) caixa.checked = (item.especial || []).includes(caixa.value);
+    // abre a seção se tiver algo preenchido nela
+    $("maisDetalhes").open = !!(item.dataCompra || item.lojaCompra || item.valorEstimado || item.estado || item.numeracao || (item.especial || []).length);
     form.elements.dataLeitura.value = item.dataLeitura || "";
     form.elements.tags.value = (item.tags || []).join(", ");
     form.elements.generos.value = (item.generos || []).join(", ");
@@ -225,6 +233,12 @@ form.addEventListener("submit", async (e) => {
     obs: d.obs.value.trim(),
     capa: capaAtual,
     preco: d.preco.value ? Number(d.preco.value) : null,
+    dataCompra: d.dataCompra.value || "",
+    lojaCompra: d.lojaCompra.value.trim(),
+    valorEstimado: d.valorEstimado.value ? Number(d.valorEstimado.value) : null,
+    estado: d.estado.value,
+    especial: [...form.querySelectorAll('[name="especial"]:checked')].map(c => c.value),
+    numeracao: d.numeracao.value.trim(),
     // marcou como "Lido" e não pôs a data? usamos hoje
     dataLeitura: d.dataLeitura.value,     // pode ficar vazio ("não lembro")
     // "a, b,, A " → ["a", "b"] (sem vazios e sem repetidos, ignorando maiúsculas)
@@ -243,7 +257,7 @@ form.addEventListener("submit", async (e) => {
   for (const campo of CAMPOS_ORIGEM) {
     if (preenchido(item[campo])) origem[campo] = d[campo].classList.contains("online") ? "online" : "manual";
   }
-  for (const campo of ["preco", "nota", "dataLeitura", "totalSerie"]) {
+  for (const campo of ["preco", "nota", "dataLeitura", "totalSerie", "dataCompra", "lojaCompra", "valorEstimado", "estado", "especial", "numeracao"]) {
     if (preenchido(item[campo])) origem[campo] = "manual";
   }
   if (item.capa) origem.capa = capaOrigem || "manual";
