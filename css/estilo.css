@@ -818,3 +818,13 @@ body.selecionando #aviso { bottom: calc(150px + env(safe-area-inset-bottom)); }
 .ani-aplicar label.marcar { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 8px; margin: 0; font-size: 14px; }
 .ani-aplicar label.marcar input { flex: none; margin: 0; }
 .ani-aplicar .btn { justify-self: start; margin-top: 4px; }
+
+/* ---------- 29. BARRA DA ESTANTE NO CELULAR: tipos numa linha só deles ---------- */
+.contadores > * { flex: none; }
+@media (max-width: 759px) {
+  .linha-ferramentas { flex-direction: column; align-items: stretch; gap: 10px; }
+  /* todos os tipos visíveis: se não couber numa linha, quebra para a próxima */
+  .contadores { width: 100%; flex-wrap: wrap; overflow: visible; }
+  .ferramentas { justify-content: flex-start; flex-wrap: wrap; }
+  .ferramentas .troca-visao { margin-left: auto; }
+}
