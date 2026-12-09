@@ -32,7 +32,7 @@ function abrirFormulario(item, preset = null) {
     for (const campo of ["dataCompra", "lojaCompra", "valorEstimado", "estado", "numeracao"]) form.elements[campo].value = item[campo] ?? "";
     for (const caixa of form.querySelectorAll('[name="especial"]')) caixa.checked = (item.especial || []).includes(caixa.value);
     // abre a seção se tiver algo preenchido nela
-    $("maisDetalhes").open = !!(item.dataCompra || item.lojaCompra || item.valorEstimado || item.estado || item.numeracao || (item.especial || []).length);
+    $("maisDetalhes").open = !!(item.valorEstimado || item.estado || item.numeracao || (item.especial || []).length);
     form.elements.dataLeitura.value = item.dataLeitura || "";
     form.elements.tags.value = (item.tags || []).join(", ");
     form.elements.generos.value = (item.generos || []).join(", ");

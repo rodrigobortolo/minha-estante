@@ -228,18 +228,22 @@
       <label>Páginas
         <input name="paginas" type="number" min="1" placeholder="Ex.: 208">
       </label>
-      <label>Preço pago (R$)
-        <input name="preco" type="number" min="0" step="0.01" inputmode="decimal" placeholder="Ex.: 34,90">
-      </label>
       <label><span>Lido em <small>(opcional)</small></span>
         <input name="dataLeitura" type="date">
       </label>
+      <label>Preço pago (R$)
+        <input name="preco" type="number" min="0" step="0.01" inputmode="decimal" placeholder="Ex.: 34,90">
+      </label>
+      <label>Data da compra
+        <input name="dataCompra" type="date">
+      </label>
+      <label class="dupla">Loja onde comprei
+        <input name="lojaCompra" list="listaLojas" placeholder="Ex.: Amazon, Panini, banca" autocomplete="off">
+      </label>
 
       <details class="campos-extra cheio" id="maisDetalhes">
-        <summary>💰 Compra e ⭐ colecionador <small>(opcional)</small></summary>
+        <summary>⭐ Colecionador <small>(valor estimado, estado, edição especial — opcional)</small></summary>
         <div class="campos-extra-grade">
-          <label>Data da compra <input name="dataCompra" type="date"></label>
-          <label>Loja <input name="lojaCompra" list="listaLojas" placeholder="Ex.: Amazon, banca" autocomplete="off"></label>
           <label><span>Valor estimado hoje (R$) <small>(se vale mais/menos)</small></span>
             <input name="valorEstimado" type="number" min="0" step="0.01" inputmode="decimal" placeholder="Ex.: 120,00"></label>
           <label>Estado
