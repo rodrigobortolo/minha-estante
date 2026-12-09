@@ -204,6 +204,7 @@ function desenharArrumar() {
       ${secao("🏷️", "Nomes de coleção", "A mesma coleção escrita de jeitos diferentes atrapalha o agrupamento.", nomes)}
       ${secao("🔢", "Total de volumes", "Com o total certo, o app mostra o que falta e quando a coleção está completa.", totais)}
       ${secao("❔", "Na coleção, mas sem número", "Sem o número, o volume não aparece no mapa da coleção.", semVolume)}
+      ${blocoListas()}
       <section class="ar-secao">
         <h3>📋 Dados que faltam</h3>
         <div class="ar-faltando">
@@ -276,6 +277,14 @@ $("grade").addEventListener("click", async (e) => {
   }
   if (acao === "capas") return procurarCapasQueFaltam(botao);
   if (acao === "completar") return completarDados(itens.filter(faltaAlgo), botao);
+  if (acao === "listaAuto") return listaAutomatica(botao.dataset.lista);
+  if (acao === "cartoons") return trocarCartoons();
+  if (acao === "naoGeneros") return tirarNaoGeneros();
+  if (acao === "listaRenomear") {
+    const novo = $(`arLista${botao.dataset.k}`).value.trim();
+    return renomearNaLista(botao.dataset.lista, botao.dataset.valor, novo);
+  }
+  if (acao === "listaExcluir") return renomearNaLista(botao.dataset.lista, botao.dataset.valor, "");
   if (acao === "verSemCapa") {
     for (const id of ["filtroStatus", "filtroGenero", "filtroEditora", "filtroTag"]) $(id).value = "";
     filtroTipo = ""; filtroSerie = ""; $("busca").value = "";
@@ -396,3 +405,155 @@ $("modoLoja").addEventListener("change", (e) => {
   statusScanner(e.target.checked ? "🛒 Modo loja: aponte para o código. Nada é salvo sem você pedir." : TEXTO_APONTE);
 });
 $("modoVarios").addEventListener("change", (e) => { if (e.target.checked) $("modoLoja").checked = false; });
+
+/* ================= T3. GÊNEROS E EDITORAS ================= */
+// Lista de valores (gêneros ou editoras) com contagem, para renomear, juntar ou excluir
+const NOMES_LISTA = { generos: "Gêneros", editora: "Editoras" };
+const capitalizar = (t) => t.charAt(0).toLocaleUpperCase("pt-BR") + t.slice(1);
+// Gêneros conhecidos. O que não estiver aqui (nomes de personagens, autores,
+// editoras, temas soltos que a CBL manda) aparece como "não parece gênero".
+const GENEROS_CONHECIDOS = new Set(["quadrinho", "manga", "acao", "aventura", "ficcao", "ficcao cientifica", "fantasia", "terror", "horror",
+  "suspense", "misterio", "policial", "romance", "drama", "comedia", "humor", "historia", "biografia", "autobiografia", "memoria",
+  "musica", "esporte", "sobrenatural", "psicologico", "cotidiano", "slice of life", "distopia", "heroi", "super-heroi", "super heroi",
+  "faroeste", "western", "guerra", "infantil", "juvenil", "infantojuvenil", "young adult", "literatura", "literatura brasileira",
+  "literatura americana", "literatura estrangeira", "literatura inglesa", "literatura japonesa", "poesia", "conto", "cronica", "classico",
+  "mecha", "ecchi", "seinen", "shonen", "shounen", "shojo", "shoujo", "josei", "isekai", "garota magica", "erotico", "autoajuda",
+  "filosofia", "religiao", "ciencia", "tecnologia", "negocio", "economia", "politica", "sociologia", "psicologia", "arte", "fotografia",
+  "culinaria", "viagem", "educacao", "didatico", "thriller", "ficcao historica", "fantastico", "gotico", "cyberpunk", "steampunk",
+  "investigacao", "espionagem", "noir", "graphic novel", "novela grafica", "tirinha", "humor grafico", "ensaio", "true crime",
+  "ficcao especulativa", "realismo magico", "space opera", "pos-apocaliptico", "zumbi", "vampiro", "artes marciais", "samurai",
+  "ninja", "pirata", "escolar", "medicina", "gastronomia", "jogo", "games", "rpg", "colecao", "biografias"]);
+const pareceGenero = (g) => GENEROS_CONHECIDOS.has(normalizar(g).replace(/s$/, "")) || GENEROS_CONHECIDOS.has(normalizar(g));
+
+// "mangás", "Mangá" e "mangá" viram a mesma chave
+const chaveLista = (lista, t) => {
+  let k = normalizar(t);
+  if (lista === "editora") k = k.replace(/^(editora|ed\.?)\s+/, "").replace(/\s+(editora|comics|brasil)$/, "");
+  else k = k.replace(/s$/, "");
+  return k;
+};
+
+function valoresDaLista(lista) {
+  const conta = new Map();
+  for (const i of itens) {
+    const valores = lista === "generos" ? (i.generos || []) : [i.editora];
+    for (const v of valores.map(x => String(x || "").trim()).filter(Boolean)) conta.set(v, (conta.get(v) || 0) + 1);
+  }
+  return [...conta.entries()].sort((a, b) => b[1] - a[1]);
+}
+
+// grupos de variações (maiúsculas, acentos, plural, "Editora X" × "X")
+function variacoesDaLista(lista) {
+  const grupos = {};
+  for (const [v, n] of valoresDaLista(lista)) (grupos[chaveLista(lista, v)] ||= []).push([v, n]);
+  return Object.values(grupos).filter(g => g.length > 1).map(g => {
+    // fica o nome mais usado, com a 1ª letra maiúscula
+    const vencedor = capitalizar(g.sort((a, b) => b[1] - a[1])[0][0]);
+    return { vencedor, variacoes: g };
+  });
+}
+
+// lembra quais listas estão abertas (para não fechar a cada correção)
+const listasAbertas = new Set();
+document.addEventListener("toggle", (e) => {
+  const lista = e.target.dataset?.listaAberta;
+  if (lista) e.target.open ? listasAbertas.add(lista) : listasAbertas.delete(lista);
+}, true);
+
+function blocoListas() {
+  const cartoons = itens.filter(i => (i.generos || []).some(g => normalizar(g) === "cartoons")).length;
+  const bloco = (lista) => {
+    const valores = valoresDaLista(lista);
+    const variacoes = variacoesDaLista(lista);
+    const minusculas = lista === "generos" ? valores.filter(([v]) => v !== capitalizar(v)).length : 0;
+    const naoGeneros = lista === "generos" ? valores.filter(([v]) => !pareceGenero(v) && normalizar(v) !== "cartoons") : [];
+    return `
+      <details class="ar-cartao ar-lista" data-lista-aberta="${lista}" ${listasAbertas.has(lista) ? "open" : ""}>
+        <summary><b>${NOMES_LISTA[lista]}</b> · ${valores.length} diferentes
+          ${variacoes.length ? `<span class="ar-conta">${variacoes.length} com variações</span>` : ""}</summary>
+        ${variacoes.length || minusculas ? `
+          <div class="ar-linha">
+            <span class="dica" style="margin:0">${variacoes.slice(0, 4).map(v => v.variacoes.map(x => escapar(x[0])).join(" / ") + " → <b>" + escapar(v.vencedor) + "</b>").join("<br>")}
+              ${variacoes.length > 4 ? `<br>… e mais ${variacoes.length - 4}` : ""}</span>
+            <button type="button" class="btn principal" data-ar="listaAuto" data-lista="${lista}">Juntar variações${minusculas ? " e arrumar maiúsculas" : ""}</button>
+          </div>` : ""}
+        ${lista === "generos" && naoGeneros.length ? `
+          <div class="ar-linha">
+            <span class="dica" style="margin:0"><b>${naoGeneros.length}</b> não parecem gêneros (personagens, autores, editoras, temas soltos):
+              ${naoGeneros.slice(0, 18).map(([v, n]) => `${escapar(v)} (${n})`).join(", ")}${naoGeneros.length > 18 ? "…" : ""}
+              <br>Se algum for gênero para você, renomeie ou mantenha na lista abaixo antes.</span>
+            <button type="button" class="btn principal" data-ar="naoGeneros">Tirar estes ${naoGeneros.length}</button>
+          </div>` : ""}
+        ${lista === "generos" && cartoons ? `
+          <div class="ar-linha">
+            <span class="dica" style="margin:0">"Cartoons" está em <b>${cartoons}</b> itens (é como a CBL chama quadrinhos).
+              Trocar por <b>Quadrinhos</b> nas HQs e revistas, <b>Mangá</b> nos mangás, e tirar dos livros?</span>
+            <button type="button" class="btn principal" data-ar="cartoons">Trocar "Cartoons"</button>
+          </div>` : ""}
+        <p class="dica">Para tirar o que não é ${lista === "generos" ? "gênero (nomes de personagens, autores, editoras…)" : "editora"}, toque em 🗑. Para renomear, edite e toque em ✓.</p>
+        <div class="ar-tabela">${valores.map(([v, n], k) => `
+          <div class="ar-valor">
+            <input id="arLista${lista}${k}" value="${escapar(v)}" aria-label="Nome">
+            <span class="ar-n">${n}</span>
+            <button type="button" class="btn" title="Renomear em todos" data-ar="listaRenomear" data-lista="${lista}" data-valor="${escapar(v)}" data-k="${lista}${k}">✓</button>
+            <button type="button" class="btn" title="Tirar de todos" data-ar="listaExcluir" data-lista="${lista}" data-valor="${escapar(v)}">🗑</button>
+          </div>`).join("")}</div>
+      </details>`;
+  };
+  return `
+    <section class="ar-secao">
+      <h3>🏷️ Gêneros e editoras</h3>
+      <p class="dica">Nomes escritos de jeitos diferentes atrapalham os filtros e os Números.</p>
+      ${bloco("generos")}
+      ${bloco("editora")}
+    </section>`;
+}
+
+// Troca um valor por outro (ou apaga, se "novo" for vazio) em todos os itens
+async function renomearNaLista(lista, antigo, novo) {
+  const afetados = itens.filter(i => lista === "generos" ? (i.generos || []).includes(antigo) : (i.editora || "").trim() === antigo);
+  if (!afetados.length || antigo === novo) return;
+  const novos = afetados.map(i => {
+    const x = { ...i };
+    if (lista === "generos") {
+      const g = (i.generos || []).map(v => v === antigo ? novo : v).filter(Boolean);
+      x.generos = g.filter((v, k) => g.findIndex(w => normalizar(w) === normalizar(v)) === k);   // sem repetir
+    } else x.editora = novo;
+    return x;
+  });
+  await salvarLote(novos, afetados, novo ? `🏷️ "${antigo}" → "${novo}" em ${afetados.length} itens.` : `🗑 "${antigo}" tirado de ${afetados.length} itens.`);
+}
+
+// Junta todas as variações de uma vez (e põe a 1ª letra maiúscula nos gêneros)
+async function listaAutomatica(lista) {
+  const troca = new Map();
+  for (const g of variacoesDaLista(lista)) for (const [v] of g.variacoes) troca.set(v, g.vencedor);
+  if (lista === "generos") for (const [v] of valoresDaLista(lista)) if (!troca.has(v) && v !== capitalizar(v)) troca.set(v, capitalizar(v));
+  const antigos = [], novos = [];
+  for (const i of itens) {
+    if (lista === "generos") {
+      if (!(i.generos || []).some(g => troca.has(g.trim()))) continue;
+      const g = i.generos.map(v => troca.get(v.trim()) || v.trim());
+      antigos.push(i); novos.push({ ...i, generos: g.filter((v, k) => g.indexOf(v) === k) });
+    } else if (troca.has((i.editora || "").trim())) {
+      antigos.push(i); novos.push({ ...i, editora: troca.get(i.editora.trim()) });
+    }
+  }
+  await salvarLote(novos, antigos, `🏷️ ${NOMES_LISTA[lista]}: ${troca.size} nomes ajustados em ${novos.length} itens.`);
+}
+
+async function trocarCartoons() {
+  const antigos = itens.filter(i => (i.generos || []).some(g => normalizar(g) === "cartoons"));
+  const novos = antigos.map(i => {
+    const troca = i.tipo === "manga" ? "Mangá" : i.tipo === "livro" ? "" : "Quadrinhos";
+    const g = i.generos.map(v => normalizar(v) === "cartoons" ? troca : v).filter(Boolean);
+    return { ...i, generos: g.filter((v, k) => g.findIndex(w => normalizar(w) === normalizar(v)) === k) };
+  });
+  await salvarLote(novos, antigos, `🏷️ "Cartoons" trocado em ${novos.length} itens.`);
+}
+
+async function tirarNaoGeneros() {
+  const antigos = itens.filter(i => (i.generos || []).some(g => !pareceGenero(g) && normalizar(g) !== "cartoons"));
+  const novos = antigos.map(i => ({ ...i, generos: i.generos.filter(g => pareceGenero(g) || normalizar(g) === "cartoons") }));
+  await salvarLote(novos, antigos, `🏷️ Tirei o que não é gênero de ${novos.length} itens.`);
+}

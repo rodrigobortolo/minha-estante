@@ -82,6 +82,12 @@ o app consulta sem ela automaticamente.
 - **Situação da coleção** (painel → ⋯): quantidade fixa, em publicação, terminada, em hiato ou cancelada, e periodicidade
   (mensal, bimestral…). Em publicação, ter todos os publicados aparece como "em dia"; com a data do último volume
   o app calcula o próximo lançamento e, quando ele chega, já agenda o seguinte
+- **Gêneros e editoras** (Arrumar a estante): junta variações (maiúsculas, plural), troca "Cartoons" pelo tipo
+  (Mangá / Quadrinhos), tira nomes que não são gêneros (personagens, autores, editoras) e permite renomear
+  ou apagar cada valor — tudo com Desfazer
+- **Números (v1.23)**: gasto por ano, quanto falta gastar para completar as coleções, pilha de leitura
+  (quantos itens e páginas ainda não lidos), progresso de quem está "lendo", painel "Dados preenchidos",
+  autores contados pelo 1º autor (sem tradutores) e painéis vazios escondidos
 - Backup (.json), CSV e atalhos de teclado (aperte `?`)
 
 ## Estrutura

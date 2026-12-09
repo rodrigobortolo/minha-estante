@@ -153,6 +153,28 @@ function desenharStats() {
     return Object.entries(mapa).sort((a, b) => b[1] - a[1]).slice(0, 8);
   };
 
+  // gasto por ano (pela data da compra)
+  const gastoAno = {};
+  for (const i of comPreco) if (i.dataCompra) gastoAno[i.dataCompra.slice(0, 4)] = (gastoAno[i.dataCompra.slice(0, 4)] || 0) + Number(i.preco);
+  // quanto falta para completar: volumes que faltam × preço médio que você pagou na coleção
+  const paraCompletar = calcularSeries().filter(s => (!filtroTipo || s.tipo === filtroTipo) && s.faltam.length)
+    .map(s => {
+      const pagos = s.itens.filter(i => i.preco > 0);
+      return pagos.length ? [s.nome, Math.round(s.faltam.length * somaPreco(pagos) / pagos.length), s.nome, s.faltam.length] : null;
+    }).filter(Boolean).sort((a, b) => b[1] - a[1]);
+  const totalCompletar = paraCompletar.reduce((s, p) => s + p[1], 0);
+
+  // ---------- leitura: pilha e lendo agora ----------
+  const pilha = base.filter(i => i.status === "tenho");
+  const paginasPilha = pilha.reduce((s, i) => s + (Number(i.paginas) || 0), 0);
+  const lendoAgora = base.filter(i => i.status === "lendo");
+
+  // ---------- dados preenchidos ----------
+  const pct = (f) => Math.round(base.filter(f).length / base.length * 100);
+  const completude = [["Capa", pct(i => i.capa)], ["Autor", pct(i => i.autor)], ["Editora", pct(i => i.editora)],
+    ["Páginas", pct(i => i.paginas)], ["Ano", pct(i => i.ano)], ["Preço pago", pct(i => i.preco > 0)],
+    ["Data da compra", pct(i => i.dataCompra)], ["Gêneros", pct(i => (i.generos || []).length)]];
+
   // ---------- valor ----------
   const comValor = base.filter(i => valorDe(i) > 0);
   const valorTotal = comValor.reduce((s, i) => s + valorDe(i), 0);
@@ -176,7 +198,8 @@ function desenharStats() {
   const paginasEstante = base.reduce((s, i) => s + (Number(i.paginas) || 0), 0);
   const decadas = contar(base.filter(i => i.ano > 1800).map(i => `${Math.floor(i.ano / 10) * 10}s`)).sort((a, b) => a[0].localeCompare(b[0]));
   const maisAntigo = [...base].filter(i => i.ano > 1800).sort((a, b) => a.ano - b.ano)[0];
-  const autores = contar(base.flatMap(i => (i.autor || "").split(",").map(a => a.trim()))).slice(0, 8);
+  // só o 1º autor de cada item: a CBL costuma pôr tradutores e coloristas depois
+  const autores = contar(base.map(i => primeiroAutor(i.autor || ""))).slice(0, 8);
   const editoras = contar(base.map(i => (i.editora || "").trim())).slice(0, 8);
 
   const numero = (valor, rotulo, detalhe = "") => `<div class="numero"><b>${valor}</b><span>${rotulo}</span>${detalhe ? `<small>${detalhe}</small>` : ""}</div>`;
@@ -195,7 +218,8 @@ function desenharStats() {
           ${numero(completas.length, "coleções completas", comTotal.length ? `${pctMedio}% completas em média` : "")}
           ${numero(paginasEstante.toLocaleString("pt-BR"), "páginas na estante", maisAntigo ? `mais antigo: ${maisAntigo.ano}` : "")}
           ${numero(gasto ? reaisCurto(gasto) : "—", "gasto total", comPreco.length ? `${comPreco.length} itens com preço` : "nenhum preço ainda")}
-          ${numero(valorTotal ? reaisCurto(valorTotal) : "—", "valor da coleção", comEstimado.length ? `${comEstimado.length} com valor estimado` : "")}
+          ${comEstimado.length ? numero(reaisCurto(valorTotal), "valor da coleção", `${comEstimado.length} com valor estimado`)
+            : numero(comPreco.length ? reais.format(gasto / comPreco.length) : "—", "preço médio", comPreco.length ? "por item com preço" : "")}
           ${numero(doAno.length, `lidos em ${ano}`, paginasAno ? `${paginasAno.toLocaleString("pt-BR")} páginas` : `${lidosTotal} lidos no total`)}
         </div>
       </section>
@@ -213,6 +237,11 @@ function desenharStats() {
             <b>Editar em lote</b> → <b>Preço pago</b> (e "Dividir o preço" se foi um box).`)}
       </section>
       ${comPreco.length ? `
+      ${Object.keys(gastoAno).length > 1 ? `<section class="painel"><h3>Gasto por ano</h3>${barras(Object.entries(gastoAno).sort((a, b) => b[0].localeCompare(a[0])), reaisCurto, "var(--acento)")}</section>` : ""}
+      ${paraCompletar.length ? `<section class="painel"><h3>Para completar as coleções</h3>
+        <p class="dica">Estimativa: volumes que faltam × o preço médio que você pagou na coleção.
+          Total: <b>${reais.format(totalCompletar)}</b>${paraCompletar.length > 8 ? ` (${paraCompletar.length} coleções)` : ""}.</p>
+        ${barras(paraCompletar.slice(0, 8).map(p => [`${p[0]} (${p[3]})`, p[1], p[2]]), reaisCurto, "var(--acento)", "serie")}</section>` : ""}
       <section class="painel"><h3>Gasto por coleção</h3>${barras(gastoPor(i => i.serie), reaisCurto, "var(--acento)")}</section>
       <section class="painel"><h3>Gasto por editora</h3>${barras(gastoPor(i => (i.editora || "").trim()), reaisCurto, "var(--acento)")}</section>
       <section class="painel"><h3>Gasto por tipo</h3>${barras(gastoPor(i => TIPOS[i.tipo]), reaisCurto, "var(--acento)")}</section>
@@ -220,13 +249,15 @@ function desenharStats() {
 
       <section class="painel largo">
         <h3>💎 Valor da coleção</h3>
-        ${comValor.length ? `
+        ${comEstimado.length ? `
           <p class="dica">Pago: <b>${reais.format(gasto)}</b> · valor estimado hoje: <b>${reais.format(valorTotal)}</b>
             ${valorTotal - gasto > 0.5 ? ` · <b class="positivo">+${reais.format(valorTotal - gasto)}</b>` : ""}
             <br>O valor de cada item é o <b>valor estimado</b> que você informou; sem ele, conta o preço pago.</p>
           <div class="valiosos">${maisValiosos.map(i => `
             <button type="button" class="valioso" data-abrir="${i.id}"><span>${escapar(i.titulo)}</span><b>${reais.format(valorDe(i))}</b></button>`).join("")}</div>`
-        : semDados("Preencha o preço pago (ou o valor estimado, em <b>Compra e colecionador</b> no item) para ver quanto vale a coleção.")}
+        : semDados(`Hoje o valor é igual ao que você pagou (${reais.format(gasto)}). Para itens que valem mais (esgotados, raros, autografados),
+            informe o <b>valor estimado</b> em <b>⭐ Colecionador</b>, no item ou em lote.
+            Edições especiais e estado de conservação também aparecem aqui quando você preencher.`)}
       </section>
 
       <section class="painel largo">
@@ -238,13 +269,11 @@ function desenharStats() {
       </section>
       <section class="painel"><h3>Maiores coleções</h3>${barras(maiores, n => n, "var(--acento)", "serie")}</section>
       <section class="painel"><h3>Mais perto de completar</h3>${barras(comTotal.filter(s => s.faltam.length)
-        .sort((a, b) => a.faltam.length - b.faltam.length || b.total - a.total).slice(0, 8)
+        .sort((a, b) => b.tenho.length / b.total - a.tenho.length / a.total || a.faltam.length - b.faltam.length).slice(0, 8)
         .map(s => [s.nome, Math.round(s.tenho.length / s.total * 100), s.nome]), n => n + "%", "var(--acento)", "serie")}</section>
 
-      <section class="painel"><h3>⭐ Edições especiais</h3>${especiais.length ? barras(especiais, n => n, "var(--acento)", "especial")
-        : semDados("Marque capa variante, autografado, edição limitada… em <b>Compra e colecionador</b> no item.")}</section>
-      <section class="painel"><h3>Estado de conservação</h3>${estados.length ? barras(estados, n => n, "var(--acento)", "estado")
-        : semDados("Informe o estado (lacrado, novo, ótimo…) no item ou em lote.")}</section>
+      ${especiais.length ? `<section class="painel"><h3>⭐ Edições especiais</h3>${barras(especiais, n => n, "var(--acento)", "especial")}</section>` : ""}
+      ${estados.length ? `<section class="painel"><h3>Estado de conservação</h3>${barras(estados, n => n, "var(--acento)", "estado")}</section>` : ""}
 
       <section class="painel largo">
         <div class="meta-linha">
@@ -259,6 +288,15 @@ function desenharStats() {
         ${lidosSemData ? `<p class="dica">⚠️ ${lidosSemData === 1 ? "1 lido está" : lidosSemData + " lidos estão"} sem data.
           <button type="button" class="link-filtro" data-filtrar-campo="status" data-filtrar-valor="lidosemdata">Ver quais</button>
           e informe a data ou marque "Não lembro".</p>` : ""}
+        <div class="pilha-leitura">
+          <div><b>${pilha.length.toLocaleString("pt-BR")}</b><span>na pilha (tenho e não li)</span>
+            ${paginasPilha ? `<small>${paginasPilha.toLocaleString("pt-BR")} páginas · ~${(paginasPilha / 30 / 365).toLocaleString("pt-BR", { maximumFractionDigits: 1 })} anos a 30 páginas/dia</small>` : ""}</div>
+          ${lendoAgora.map(i => {
+            const p = i.paginas && i.paginaAtual ? Math.min(100, Math.round(i.paginaAtual / i.paginas * 100)) : null;
+            return `<button type="button" class="lendo-agora" data-abrir="${i.id}"><span>${escapar(i.titulo)}</span>
+              <span class="barra"><i style="width:${p || 0}%"></i></span><small>${p !== null ? p + "%" : "sem nº de páginas"}</small></button>`;
+          }).join("")}
+        </div>
         <h4>Lidos por mês em ${ano}</h4>
         ${barrasMes(lidosMes, n => n, { campo: "mes", valor: (m) => `${ano}-${String(m + 1).padStart(2, "0")}` }, " lidos")}
       </section>
@@ -269,10 +307,15 @@ function desenharStats() {
       <section class="painel"><h3>Por status</h3>
         ${barras(Object.entries(STATUS).map(([s, nome]) => [nome, base.filter(i => i.status === s).length, s]).filter(p => p[1]), n => n, "var(--acento)", "status")}
       </section>
-      <section class="painel"><h3>Autores mais presentes</h3>${barras(autores, n => n, "var(--acento)", "autor")}</section>
+      <section class="painel largo"><h3>📋 Dados preenchidos</h3>
+        <p class="dica">Quanto da estante já tem cada informação. Para completar, use <b>⋯ → Arrumar a estante</b>.</p>
+        <div class="completude">${completude.map(([nome, p]) => `
+          <div><span>${nome}</span><span class="barra"><i style="width:${p}%"></i></span><b>${p}%</b></div>`).join("")}</div>
+      </section>
+      <section class="painel"><h3>Autores mais presentes <small class="dica">(1º autor)</small></h3>${barras(autores, n => n, "var(--acento)", "autor")}</section>
       <section class="painel"><h3>Editoras mais presentes</h3>${barras(editoras, n => n, "var(--acento)", "editora")}</section>
       <section class="painel"><h3>Gêneros</h3>${barras(contarSemCaixa(base.flatMap(i => i.generos || [])).slice(0, 8), n => n, "var(--acento)", "genero")}</section>
-      <section class="painel"><h3>Ano de publicação</h3>${decadas.length ? barras(decadas, n => n, "var(--acento)")
+      <section class="painel"><h3>Ano da edição</h3>${decadas.length ? barras(decadas, n => n, "var(--acento)")
         : semDados("Sem anos de publicação.")}</section>
     </div>`;
 }

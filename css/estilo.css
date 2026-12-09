@@ -525,7 +525,7 @@ button.linha-barra:hover { background: var(--papel-2); }
 .meses { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 4px; align-items: end; height: 150px; }
 .mes, button.mes { all: unset; box-sizing: border-box; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; height: 100%; gap: 3px; font-size: 11px; color: var(--suave); border-radius: 6px; cursor: pointer; }
 button.mes:disabled { cursor: default; }
-.mes i { display: block; width: 100%; max-width: 30px; background: var(--progresso); border-radius: 4px 4px 0 0; min-height: 2px; }
+.mes i { display: block; width: 100%; max-width: 30px; background: var(--acento); border-radius: 4px 4px 0 0; min-height: 2px; }
 .mes b { font-size: 11px; color: var(--tinta); }
 .meta-linha { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 8px; }
 .meta-linha input, .painel select { min-height: 36px; padding: 4px 8px; font-size: 16px; border: 1px solid var(--borda-forte); border-radius: 8px; background: var(--papel); }
@@ -847,3 +847,24 @@ body.selecionando #aviso { bottom: calc(150px + env(safe-area-inset-bottom)); }
   border-radius: 8px; background: var(--papel); }
 .vol-escolha .btn { min-height: 30px; padding: 0 6px; font-size: 12px; white-space: nowrap; }
 .vol-escolha .link { font-size: 12px; justify-self: center; }
+
+/* ---------- 32. ARRUMAR: GÊNEROS E EDITORAS ---------- */
+.ar-lista summary { cursor: pointer; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: 14px; }
+.ar-tabela { display: grid; gap: 4px; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); max-height: 420px; overflow: auto; padding: 2px; }
+.ar-valor { display: flex; align-items: center; gap: 4px; }
+.ar-valor input { flex: 1; min-width: 0; min-height: 32px; border: 1px solid var(--borda); border-radius: 6px; padding: 0 8px; background: var(--papel); color: var(--tinta); font: inherit; font-size: 13px; }
+.ar-valor .btn { min-height: 32px; padding: 0 8px; }
+.ar-n { font-size: 12px; color: var(--suave); min-width: 32px; text-align: right; font-variant-numeric: tabular-nums; }
+
+/* ---------- 33. NÚMEROS: PILHA, COMPLETUDE ---------- */
+.pilha-leitura { display: grid; gap: 8px; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); margin: 10px 0; }
+.pilha-leitura > div { display: grid; gap: 2px; padding: 10px 12px; border: 1px solid var(--borda); border-radius: 8px; }
+.pilha-leitura > div b { font-size: 22px; }
+.pilha-leitura span, .pilha-leitura small { font-size: 13px; color: var(--suave); }
+.lendo-agora { all: unset; box-sizing: border-box; cursor: pointer; display: grid; gap: 4px; padding: 10px 12px; border: 1px solid var(--borda); border-radius: 8px; }
+.lendo-agora > span:first-child { font-size: 14px; color: var(--tinta); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lendo-agora .barra, .completude .barra { display: block; height: 6px; border-radius: 3px; background: var(--papel-2); overflow: hidden; }
+.lendo-agora .barra i, .completude .barra i { display: block; height: 100%; background: var(--acento); border-radius: 3px; }
+.completude { display: grid; gap: 8px 24px; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); }
+.completude > div { display: grid; grid-template-columns: 110px 1fr 44px; align-items: center; gap: 10px; font-size: 14px; }
+.completude b { text-align: right; font-variant-numeric: tabular-nums; }
