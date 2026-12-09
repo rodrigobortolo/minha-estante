@@ -162,7 +162,8 @@ function desenharStats() {
   // ---------- coleções ----------
   const series = calcularSeries().filter(s => !filtroTipo || s.tipo === filtroTipo);
   const comTotal = series.filter(s => s.total > 0 && s.itens.some(i => i.totalSerie));
-  const completas = comTotal.filter(s => !s.faltam.length);
+  const completas = comTotal.filter(s => s.completa);
+  const emDia = comTotal.filter(s => s.emDia);
   const pctMedio = comTotal.length ? Math.round(comTotal.reduce((soma, s) => soma + s.tenho.length / s.total, 0) / comTotal.length * 100) : 0;
   const maiores = [...series].sort((a, b) => b.itens.length - a.itens.length).slice(0, 8).map(s => [s.nome, s.itens.length, s.nome]);
   const faltamTotal = comTotal.reduce((soma, s) => soma + s.faltam.length, 0);
@@ -230,7 +231,8 @@ function desenharStats() {
 
       <section class="painel largo">
         <h3>📚 Coleções</h3>
-        <p class="dica">${series.length} coleções · <b>${completas.length}</b> completas · ${comTotal.length - completas.length} incompletas
+        <p class="dica">${series.length} coleções · <b>${completas.length}</b> completas${emDia.length ? ` · <b>${emDia.length}</b> em dia (ainda saem volumes)` : ""} · ${comTotal.length - completas.length - emDia.length} incompletas
+          ${series.filter(s => s.emAndamento).length ? `· ${series.filter(s => s.emAndamento).length} em publicação` : ""}
           ${faltamTotal ? `· faltam <b>${faltamTotal}</b> volumes no total` : ""}
           ${series.length - comTotal.length ? `· ${series.length - comTotal.length} sem total de volumes` : ""}</p>
       </section>

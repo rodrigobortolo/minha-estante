@@ -23,7 +23,10 @@ function seriesDoMapa() {
     (!tipoMapa || s.tipo === tipoMapa) &&
     (!termo || s.nome.toLowerCase().includes(termo)) &&
     (situacaoMapa !== "incompletas" || s.faltam.length || !s.total) &&
-    (situacaoMapa !== "completas" || (s.total && !s.faltam.length)));
+    (situacaoMapa !== "completas" || s.completa) &&
+    (situacaoMapa !== "publicacao" || s.emAndamento) &&
+    (situacaoMapa !== "terminadas" || ["FINISHED", "FIXED", "CANCELLED"].includes(s.situacao)) &&
+    (situacaoMapa !== "semsituacao" || !s.situacao));
 }
 
 // barra do topo da aba Coleções
@@ -37,7 +40,7 @@ function barraColecoes(qtd) {
         <button type="button" data-colecoes="mapa" class="${modoColecoes === "mapa" ? "ativo" : ""}" title="Mapa de números">🔢</button>
       </div>
       <select id="situacaoMapa" aria-label="Situação">
-        ${opcao("", "Todas", situacaoMapa)}${opcao("incompletas", "Incompletas", situacaoMapa)}${opcao("completas", "Completas", situacaoMapa)}
+        ${opcao("", "Todas", situacaoMapa)}${opcao("incompletas", "Incompletas", situacaoMapa)}${opcao("completas", "Completas", situacaoMapa)}${opcao("publicacao", "Em publicação", situacaoMapa)}${opcao("terminadas", "Terminadas / fechadas", situacaoMapa)}${opcao("semsituacao", "Sem situação definida", situacaoMapa)}
       </select>
       <select id="tipoMapa" aria-label="Tipo">
         ${opcao("", "Todos os tipos", tipoMapa)}${Object.entries(TIPOS).map(([v, t]) => opcao(v, t, tipoMapa)).join("")}
@@ -50,7 +53,7 @@ function barraColecoes(qtd) {
 
 // um bloco do mapa: cabeçalho com o nome e uma grade de números (10 por linha)
 function blocoMapa(s) {
-  const completa = s.total > 0 && !s.faltam.length;
+  const completa = s.completa;
   const celulas = [];
   for (let v = 1; v <= s.total; v++) {
     const doVolume = s.itens.filter(i => i.volume === v)
@@ -64,7 +67,7 @@ function blocoMapa(s) {
   return `
     <section class="m-bloco">
       <button type="button" class="m-topo ${completa ? "completa" : ""}" data-colecao="${escapar(s.chave)}">
-        <b>${escapar(s.nome)}</b><span>${completa ? "✔ " : ""}${s.tenho.length}/${s.total || "?"}</span>
+        <b>${escapar(s.nome)}</b><span>${completa ? "✔ " : s.emDia ? "em dia · " : ""}${s.tenho.length}/${s.total || "?"}</span>
       </button>
       <div class="m-grade">${celulas.join("")}</div>
       ${semNumero ? `<p class="m-obs">+ ${semNumero} sem número</p>` : ""}
@@ -441,7 +444,16 @@ $("alertas").addEventListener("click", (e) => {
   const s = calcularSeries().find(x => x.chave === e.target.dataset.chave);
   if (!s) return;
   const vol = s.lancamento.volume;
-  gravarLancamento(s, null);     // o lembrete some nos dois casos
+  const proximo = proximoPeriodico(s);      // coleção periódica: já agenda o próximo
+  if (proximo) {
+    // o volume saiu: conta como publicado (total) e marca o próximo
+    const antigos = s.itens.map(i => ({ ...i }));
+    const novos = s.itens.map(i => ({ ...i, proximoLancamento: proximo,
+      totalSerie: s.situacao === "RELEASING" ? Math.max(i.totalSerie || 0, vol || 0) || i.totalSerie : i.totalSerie }));
+    salvarLote(novos, antigos, `📅 Próximo: ${s.nome} vol. ${proximo.volume} em ${dataCurta(proximo.data)}.`);
+  } else {
+    gravarLancamento(s, null);   // o lembrete some nos dois casos
+  }
   if (acao === "lancAdd") abrirFormulario(null, presetVolume(s, vol || s.total + 1));
 });
 

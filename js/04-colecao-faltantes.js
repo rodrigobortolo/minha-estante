@@ -84,10 +84,10 @@ function abrirColecao(chave, manterRolagem = false) {
   s.itens.filter(i => !(i.volume > 0)).forEach(i => blocos.push(cardVolume(i)));   // sem número
 
   const resumo = [`<b>${s.tenho.length} de ${s.total || "?"}</b>`, `${lidos} ${lidos === 1 ? "lido" : "lidos"}`];
-  if (s.faltam.length) resumo.push(`faltam ${faixas(s.faltam)}`); else resumo.push("completa");
+  if (s.faltam.length) resumo.push(`faltam ${faixas(s.faltam)}`); else resumo.push(s.emDia ? "em dia" : "completa");
   if (media) resumo.push(`★ ${media.toFixed(1).replace(".", ",")}`);
-  const situacoes = { FINISHED: "🏁 série finalizada", RELEASING: "📖 em publicação", HIATUS: "⏸️ em hiato", CANCELLED: "✖️ cancelada" };
-  if (situacoes[s.situacao]) resumo.push(situacoes[s.situacao]);
+  const situacoes = { FINISHED: "🏁 série terminada", RELEASING: "📖 em publicação", HIATUS: "⏸️ em hiato", CANCELLED: "✖️ cancelada", FIXED: "🔒 quantidade fixa" };
+  if (situacoes[s.situacao]) resumo.push(situacoes[s.situacao] + (s.periodicidade && s.periodicidade !== "irregular" ? ` (${s.periodicidade})` : ""));
   else if (s.finalizada === true) resumo.push("🏁 série finalizada");
   else if (s.finalizada === false) resumo.push("📖 em publicação");
   if (s.lancamento) resumo.push(`📅 vol. ${s.lancamento.volume || "?"} em ${dataCurta(s.lancamento.data)}`);
@@ -119,6 +119,7 @@ function abrirColecao(chave, manterRolagem = false) {
           <summary class="btn-icone" aria-label="Mais opções da coleção" title="Mais opções">⋯</summary>
           <div class="menu-lista">
             <button type="button" data-col-acao="total">🔢 Total de volumes (${s.total || "?"})</button>
+            <button type="button" data-col-acao="situacao">📌 Situação da coleção</button>
             <button type="button" data-col-acao="lancamento">📅 Próximo lançamento</button>
             <button type="button" data-col-acao="capas">🖼️ Procurar capas</button>
             <button type="button" data-col-acao="anilist">🎌 Dados do AniList</button>
@@ -227,6 +228,7 @@ function parecidas(a, b) {
 function blocoEdicaoColecao(s) {
   if (modoColecao === "lancamento") return blocoLancamento(s);
   if (modoColecao === "anilist") return blocoAnilist(s);
+  if (modoColecao === "situacao") return blocoSituacao(s);
   if (modoColecao === "total") return `
     <div class="col-edicao">
       <label>Total de volumes da coleção: <input id="colTotal" type="number" min="1" value="${s.total || ""}" aria-label="Total de volumes"></label>

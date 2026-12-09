@@ -97,7 +97,7 @@ function cardColecao(s) {
         <h3>${escapar(s.nome)}</h3>
         <div class="meta">${s.faltam.length
           ? `${s.tenho.length} de ${s.total} · <span class="falta-txt">${s.faltam.length === 1 ? "falta 1" : "faltam " + s.faltam.length}</span>`
-          : `<span class="completa">${s.tenho.length} de ${s.total || s.tenho.length} · completa</span>`}</div>
+          : `<span class="completa">${s.tenho.length} de ${s.total || s.tenho.length} · ${s.emDia ? "em dia" : "completa"}</span>`}</div>
       </div>
     </article>`;
 }

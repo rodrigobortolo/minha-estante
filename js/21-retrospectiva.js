@@ -10,7 +10,7 @@ function dadosRetrospectiva(ano) {
   const lidos = itens.filter(i => i.status === "lido" && (i.dataLeitura || "").startsWith(String(ano)));
   const series = calcularSeries();
   const maior = [...series].sort((a, b) => b.itens.length - a.itens.length)[0];
-  const completas = series.filter(s => s.total > 0 && !s.faltam.length && s.itens.some(i => i.totalSerie));
+  const completas = series.filter(s => s.completa && s.itens.some(i => i.totalSerie));
   const comprasAno = itens.filter(i => i.preco > 0 && (i.dataCompra ? i.dataCompra.startsWith(String(ano)) : doAno(i.criadoEm)));
   const editora = contar(itens.map(i => (i.editora || "").trim()))[0];
   const autor = contar(itens.flatMap(i => (i.autor || "").split(",").map(a => a.trim())))[0];

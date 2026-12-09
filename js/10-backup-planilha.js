@@ -73,7 +73,9 @@ const COLUNAS_CSV = [
   ["dataLeitura", "Lido em"], ["favorito", "Favorito"], ["generos", "Gêneros"], ["tags", "Tags"], ["obs", "Observações"],
   ["dataCompra", "Data da compra"], ["lojaCompra", "Loja"], ["valorEstimado", "Valor estimado"],
   ["estado", "Estado"], ["especial", "Edição especial"], ["numeracao", "Numeração"],
+  ["situacaoSerie", "Situação da coleção"], ["periodicidade", "Periodicidade"],
 ];
+const NOMES_SITUACAO_SERIE = { FIXED: "Quantidade fixa", RELEASING: "Em publicação", FINISHED: "Terminada", HIATUS: "Em hiato", CANCELLED: "Cancelada" };
 const NOMES_STATUS = { tenho: "Tenho", lendo: "Lendo", lido: "Lido", desejo: "Lista de desejos", naotenho: "Não tenho" };
 
 function valorCSV(i, campo) {
@@ -85,6 +87,8 @@ function valorCSV(i, campo) {
   if (campo === "tags" || campo === "generos") return (v || []).join(", ");
   if (campo === "preco" || campo === "valorEstimado") return Number(v).toFixed(2).replace(".", ",");
   if (campo === "estado") return NOMES_ESTADO[v] || v;
+  if (campo === "situacaoSerie") return NOMES_SITUACAO_SERIE[v] || v;
+  if (campo === "periodicidade") return NOMES_PERIODO[v] || v;
   if (campo === "especial") return (v || []).map(e => NOMES_ESPECIAL[e] || e).join(", ");
   if (campo === "dataCompra") return new Date(v + "T12:00").toLocaleDateString("pt-BR");
   if (campo === "dataLeitura") return new Date(v + "T12:00").toLocaleDateString("pt-BR");
@@ -151,7 +155,8 @@ const SINONIMOS_CSV = {
   preco: ["preco", "precopago", "price"],
   dataCompra: ["datadacompra", "datacompra", "compradoem", "compra"], lojaCompra: ["loja", "lojadacompra", "ondecomprei"],
   valorEstimado: ["valorestimado", "valoratual", "valor"], estado: ["estado", "conservacao", "estadodeconservacao"],
-  especial: ["edicaoespecial", "especial", "especiais"], numeracao: ["numeracao", "tiragem"], dataLeitura: ["lidoem", "dataleitura", "datadeleitura", "lido", "dataread"],
+  especial: ["edicaoespecial", "especial", "especiais"], numeracao: ["numeracao", "tiragem"],
+  situacaoSerie: ["situacaodacolecao", "situacaodaserie", "situacaocolecao"], periodicidade: ["periodicidade", "frequencia"], dataLeitura: ["lidoem", "dataleitura", "datadeleitura", "lido", "dataread"],
   favorito: ["favorito", "fav", "favorite"], tags: ["tags", "etiquetas", "marcadores"],
   generos: ["generos", "genero", "genre", "genres", "categoria", "categorias"],
   obs: ["observacoes", "obs", "notas", "sinopse", "descricao", "comentarios"],
@@ -185,6 +190,8 @@ function converterCSV(campo, v) {
     case "totalSerie": case "ano": case "paginas": return numero(v) ? Math.round(numero(v)) : null;
     case "preco": case "valorEstimado": return numero(v);
     case "estado": return Object.keys(NOMES_ESTADO).find(k => normalizar(NOMES_ESTADO[k]) === n || k === n) || null;
+    case "situacaoSerie": return Object.keys(NOMES_SITUACAO_SERIE).find(k => normalizar(NOMES_SITUACAO_SERIE[k]) === n || normalizar(k) === n) || null;
+    case "periodicidade": return Object.keys(NOMES_PERIODO).find(k => normalizar(NOMES_PERIODO[k]) === n || k === n) || null;
     case "especial": return v.split(/[,|]/).map(t => normalizar(t.trim())).filter(Boolean)
       .map(t => Object.keys(NOMES_ESPECIAL).find(k => normalizar(NOMES_ESPECIAL[k]) === t || k === t) || null).filter(Boolean);
     case "nota": {
@@ -309,7 +316,7 @@ async function importarLinhas(linhas, origemNome) {
    • a 1ª linha e o título congelados, e filtros no cabeçalho;
    • uma aba "Como usar" com as instruções.
 ------------------------------------------------------------------ */
-const LARGURAS_XLSX = { dataCompra: 12, lojaCompra: 16, valorEstimado: 12, estado: 11, especial: 22, numeracao: 11, id: 14, titulo: 42, tipo: 10, status: 15, serie: 28, volume: 8, totalSerie: 9, autor: 26,
+const LARGURAS_XLSX = { situacaoSerie: 16, periodicidade: 13, dataCompra: 12, lojaCompra: 16, valorEstimado: 12, estado: 11, especial: 22, numeracao: 11, id: 14, titulo: 42, tipo: 10, status: 15, serie: 28, volume: 8, totalSerie: 9, autor: 26,
   editora: 20, ano: 7, paginas: 8, isbn: 16, nota: 6, preco: 10, dataLeitura: 12, favorito: 9, generos: 24, tags: 20, obs: 40 };
 
 function valorExcel(i, campo) {
@@ -358,6 +365,8 @@ async function exportarExcel(lista = itens, nome = `minha-estante-${hojeISO()}.x
     status: '"Tenho,Lendo,Lido,Lista de desejos,Não tenho"',
     favorito: '"sim,não"',
     estado: '"Lacrado,Novo,Ótimo,Bom,Regular,Danificado"',
+    situacaoSerie: '"Quantidade fixa,Em publicação,Terminada,Em hiato,Cancelada"',
+    periodicidade: '"Mensal,Bimestral,Trimestral,Quadrimestral,Semestral,Anual,Irregular"',
   };
   const ultima = ordenados.length + 300;
   for (const [campo, formula] of Object.entries(listas)) {

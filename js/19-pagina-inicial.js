@@ -23,7 +23,7 @@ function desenharInicio() {
   const agora = new Date();
   const ano = agora.getFullYear();
   const series = calcularSeries();
-  const completas = series.filter(s => s.total && !s.faltam.length).length;
+  const completas = series.filter(s => s.completa).length;
   const lidosAno = itens.filter(i => i.status === "lido" && (i.dataLeitura || "").startsWith(String(ano))).length;
   const meta = lerMeta(ano);
   const desejos = itens.filter(i => i.status === "desejo").length;

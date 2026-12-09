@@ -79,6 +79,9 @@ o app consulta sem ela automaticamente.
 - **Retrospectiva do ano**: imagem no formato de stories para baixar ou compartilhar
 - **Status "Não tenho"**: o item fica cadastrado (com capa e dados), em preto e branco e contando como "falta",
   mas fora da lista de desejos; ao marcar "Tenho", a capa fica colorida
+- **Situação da coleção** (painel → ⋯): quantidade fixa, em publicação, terminada, em hiato ou cancelada, e periodicidade
+  (mensal, bimestral…). Em publicação, ter todos os publicados aparece como "em dia"; com a data do último volume
+  o app calcula o próximo lançamento e, quando ele chega, já agenda o seguinte
 - Backup (.json), CSV e atalhos de teclado (aperte `?`)
 
 ## Estrutura
@@ -109,6 +112,7 @@ js/19-pagina-inicial.js       página inicial (resumo da estante)
 js/20-arrumar-loja.js         arrumar a estante e modo loja
 js/21-retrospectiva.js        retrospectiva do ano (imagem)
 js/22-anilist.js              dados de mangás pelo AniList
+js/23-situacao.js             situação e periodicidade da coleção
 sw.js                         service worker: guarda os arquivos para abrir offline
 manifest.webmanifest          nome, ícones e cores do app
 icones/                       ícones do app

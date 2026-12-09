@@ -51,6 +51,11 @@ function calcularSeries() {
     const fin = s.itens.find(i => typeof i.serieFinalizada === "boolean");
     s.finalizada = fin ? fin.serieFinalizada : undefined;
     s.situacao = (s.itens.find(i => i.situacaoSerie) || {}).situacaoSerie || "";
+    s.periodicidade = (s.itens.find(i => i.periodicidade) || {}).periodicidade || "";
+    // em publicação: ter todos os publicados é estar "em dia", não "completa"
+    s.emAndamento = s.situacao === "RELEASING" || s.situacao === "HIATUS";
+    s.completa = s.total > 0 && !s.faltam.length && !s.emAndamento;
+    s.emDia = s.total > 0 && !s.faltam.length && s.emAndamento;
     return s;
   }).sort((a, b) => a.nome.localeCompare(b.nome, "pt-BR"));
 }
@@ -76,6 +81,7 @@ function desenharSeries() {
       (s.capa ? `<img src="${escapar(s.capa)}" alt="" loading="lazy" onerror="this.remove()">` : "");
     const situacao = s.faltam.length
       ? `<span class="faltam">Faltam: ${faixas(s.faltam)}</span>`
+      : s.emDia ? `<span class="completa">✔ Em dia (sai volume novo)</span>`
       : `<span class="completa">✔ Coleção completa${s.total ? "" : "?"}</span>`;
     return `
       <article class="card serie-card" data-serie="${escapar(s.chave)}" tabindex="0">
