@@ -50,6 +50,7 @@
       <div class="menu-lista">
         <button type="button" id="btnSelecionar" aria-pressed="false">☑️ Selecionar vários</button>
         <button type="button" id="btnCompletar" title="Procura online o que falta (capa, autor, editora, ano, páginas, gêneros). Nunca apaga o que você digitou.">🌐 Completar dados online</button>
+        <button type="button" id="btnArrumar">🧹 Arrumar a estante</button>
         <button type="button" id="btnCapas">🖼️ Procurar capas que faltam</button>
         <hr>
         <button type="button" id="btnExportarXLSX">📊 Exportar para Excel <small>(editar e importar de volta)</small></button>
@@ -423,10 +424,13 @@
     <div class="mira" aria-hidden="true"></div>
   </div>
   <p id="scannerStatus" class="scanner-status" aria-live="polite">Abrindo a câmera…</p>
+  <div id="lojaResultado" class="loja-resultado" aria-live="polite" hidden></div>
   <ul id="scannerLista" class="scanner-lista" aria-label="Lidos nesta sessão"></ul>
   <div class="rodape-form">
     <label class="opcao" id="opcaoVarios" title="Cada livro lido já entra na estante, sem abrir o formulário">
       <input type="checkbox" id="modoVarios"> Escanear vários seguidos</label>
+    <label class="opcao" id="opcaoLoja" title="Só consulta: diz se você já tem, se está na lista de desejos ou se falta na coleção">
+      <input type="checkbox" id="modoLoja"> 🛒 Modo loja</label>
     <select id="scannerCamera" aria-label="Escolher câmera" hidden></select>
     <button type="button" class="btn" id="scannerFechar">Concluir</button>
   </div>
@@ -463,5 +467,6 @@
 <script src="js/17-app.js" defer></script>
 <script src="js/18-colecoes-extra.js" defer></script>
 <script src="js/19-pagina-inicial.js" defer></script>
+<script src="js/20-arrumar-loja.js" defer></script>
 </body>
 </html>

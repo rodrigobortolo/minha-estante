@@ -739,3 +739,38 @@ body.selecionando #aviso { bottom: calc(150px + env(safe-area-inset-bottom)); }
 .rc-item small { display: block; color: var(--suave); font-size: 11px; }
 #relatorioCapas .rodape-form .espaco { flex: 1; }
 .alerta-dados { background: #fff4d6; color: #5a4300; border: 1px solid #f0d58a; border-radius: 8px; padding: 8px 10px; font-size: 14px; }
+
+/* ---------- 24. ARRUMAR A ESTANTE ---------- */
+.arrumar { max-width: 900px; margin: 0 auto; display: grid; gap: 18px; }
+.ar-topo h2 { margin: 0; font-size: 22px; font-weight: 600; }
+.ar-topo p { margin: 4px 0 0; color: var(--suave); }
+.ar-secao { display: grid; gap: 8px; }
+.ar-secao h3 { margin: 0; font-size: 16px; font-weight: 600; display: flex; align-items: center; gap: 8px; }
+.ar-secao > .dica { margin: 0; }
+.ar-conta { font-size: 12px; font-weight: 600; background: var(--acento-suave); color: var(--acento); border-radius: 10px; padding: 1px 8px; }
+.ar-cartao { background: var(--papel); border: 1px solid var(--borda); border-radius: var(--raio); padding: 10px 12px; display: grid; gap: 8px; }
+.ar-cartao > b { font-size: 14px; font-weight: 600; }
+.ar-linha { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.ar-cartao.ar-linha { display: flex; }
+.ar-livro { display: grid; min-width: 0; flex: 1 1 220px; }
+.ar-livro .link { text-align: left; font-size: 14px; }
+.ar-livro small, .ar-nomes { font-size: 12px; color: var(--suave); }
+.ar-ignorar { font-size: 12px; justify-self: start; color: var(--suave); }
+.ar-input { min-height: 36px; border: 1px solid var(--borda); border-radius: 8px; padding: 0 8px; background: var(--papel); color: var(--tinta); font: inherit; font-size: 14px; flex: 1 1 200px; }
+.ar-total { display: inline-flex; align-items: center; gap: 6px; font-size: 14px; }
+.ar-total input { width: 5em; min-height: 36px; border: 1px solid var(--borda); border-radius: 8px; padding: 0 8px; background: var(--papel); color: var(--tinta); font: inherit; }
+.ar-faltando { display: flex; flex-wrap: wrap; gap: 8px 18px; font-size: 14px; color: var(--suave); }
+.ar-faltando b { color: var(--tinta); }
+.btn .bolinha { display: inline-grid; place-items: center; min-width: 20px; height: 20px; padding: 0 5px; border-radius: 10px; background: #d93b3b; color: #fff; font-size: 12px; font-weight: 600; margin-left: 4px; }
+
+/* ---------- 25. MODO LOJA ---------- */
+.loja-resultado { border-radius: 12px; padding: 12px 14px; display: grid; gap: 4px; border: 2px solid; margin: 8px 0; }
+.loja-resultado b { font-size: 18px; }
+.loja-resultado span { font-size: 14px; }
+.loja-resultado small { font-size: 13px; opacity: .85; }
+.loja-resultado.tenho { background: #e3f6ea; border-color: #2e9e5b; color: #0c3a22; }
+.loja-resultado.desejo { background: #fff4d6; border-color: #e0b23a; color: #5a4300; }
+.loja-resultado.falta { background: #e6f1fd; border-color: #3a86d9; color: #0b2a44; }
+.loja-resultado.nao, .loja-resultado.duvida { background: var(--papel-2); border-color: var(--borda-forte); color: var(--tinta); }
+.loja-resultado.buscando { background: var(--papel-2); border-color: var(--borda); color: var(--suave); }
+.loja-botoes { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 6px; }

@@ -34,6 +34,7 @@ function desenharInicio() {
   const lancamentos = series.filter(s => s.lancamento && s.lancamento.data)
     .sort((a, b) => a.lancamento.data.localeCompare(b.lancamento.data)).slice(0, 5);
   const recentes = [...itens].sort((a, b) => (b.criadoEm || 0) - (a.criadoEm || 0)).slice(0, 12);
+  const problemas = itens.length ? analisarEstante().total : 0;
   const ondeSalva = bd.nome === "nuvem" ? "☁️ salvo na nuvem" : "💾 salvo neste aparelho";
 
   const numero = (valor, rotulo, acao, detalhe = "") => `
@@ -88,6 +89,7 @@ function desenharInicio() {
         <button type="button" class="btn" data-inicio="colecao">🗂️ Nova coleção</button>
         <button type="button" class="btn" data-inicio="mapa">🔢 Mapa</button>
         <button type="button" class="btn" data-inicio="faltantes">✅ Faltantes</button>
+        <button type="button" class="btn ${problemas ? "com-aviso" : ""}" data-inicio="arrumar">🧹 Arrumar${problemas ? ` <span class="bolinha">${problemas}</span>` : ""}</button>
       </div>
 
       ${itens.length ? `

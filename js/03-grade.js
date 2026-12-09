@@ -197,7 +197,7 @@ function desenhar() {
   atualizarBotaoFiltros();
 
   // Um objeto que liga cada visão à função que a desenha
-  const desenhos = { inicio: desenharInicio, itens: desenharGrade, tabela: desenharTabela, series: desenharSeries, stats: desenharStats, faltantes: desenharFaltantes };
+  const desenhos = { inicio: desenharInicio, arrumar: desenharArrumar, itens: desenharGrade, tabela: desenharTabela, series: desenharSeries, stats: desenharStats, faltantes: desenharFaltantes };
   $("grade").className = visao === "itens" || visao === "series" ? "grade" : "";
   desenhos[visao]();
 }

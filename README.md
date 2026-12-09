@@ -66,6 +66,10 @@ o app consulta sem ela automaticamente.
 - **Página inicial**: atalhos, números da estante, lendo agora, lançamentos, coleções quase completas e últimos adicionados
 - **Relatório de capas**: mostra quais capas foram encontradas e de onde (com Desfazer e "Ver os sem capa")
 - **Versão do site** no menu ⋯ e na página inicial, com "Buscar versão nova"
+- **Arrumar a estante** (menu ⋯ ou página inicial): acha repetidos, volumes fora da coleção, nomes diferentes,
+  totais de volumes e itens sem número, e corrige com um toque (com Desfazer)
+- **Modo loja** (no leitor de código): só consulta — diz se você já tem, se está na lista de desejos
+  ou se falta na sua coleção; com "Comprei!" e "Lista de desejos"
 - Backup (.json), CSV e atalhos de teclado (aperte `?`)
 
 ## Estrutura
@@ -93,6 +97,7 @@ js/16-nuvem.js                login e sincronização com o Supabase
 js/17-app.js                  app instalável (registra o service worker)
 js/18-colecoes-extra.js       mapa e impressão, nova coleção, capas, lançamentos, editora pelo ISBN
 js/19-pagina-inicial.js       página inicial (resumo da estante)
+js/20-arrumar-loja.js         arrumar a estante e modo loja
 sw.js                         service worker: guarda os arquivos para abrir offline
 manifest.webmanifest          nome, ícones e cores do app
 icones/                       ícones do app

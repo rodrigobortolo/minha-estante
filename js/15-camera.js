@@ -69,6 +69,10 @@ async function abrirScanner(cameraId = "") {
   $("scanner").classList.remove("lido");
   // "escanear vários" só aparece quando o leitor NÃO foi aberto de dentro do formulário
   $("opcaoVarios").hidden = $("janela").open;
+  $("opcaoLoja").hidden = $("janela").open;
+  if ($("janela").open) $("modoLoja").checked = false;
+  $("lojaResultado").hidden = true;
+  if (typeof ultimoNaLoja !== "undefined") ultimoNaLoja = "";
   if ($("janela").open) $("modoVarios").checked = false;
   if (!$("scanner").open) { adicionados = []; $("scannerLista").innerHTML = ""; $("scanner").showModal(); }
   statusScanner("Abrindo a câmera… (se o navegador perguntar, clique em Permitir)");
@@ -79,6 +83,15 @@ async function abrirScanner(cameraId = "") {
     while ($("scanner").open) {
       const isbn = await procurarISBN(video);
       if (!isbn) return;                  // cancelado
+      if ($("modoLoja").checked) {        // MODO LOJA: só consulta, não salva nada
+        let extra = edicaoLida;
+        if (!ehISBN(isbn) && !extra) extra = await lerEdicaoComZXing(video, isbn, 2500);
+        statusScanner("🛒 Modo loja: aponte para o próximo código.");
+        await consultarNaLoja(isbn, extra);
+        ultimoLido = ""; edicaoLida = "";
+        await new Promise(r => setTimeout(r, 700));
+        continue;
+      }
       if (!ehISBN(isbn)) {                // REVISTA
         const continuar = await tratarRevista(video, isbn);
         if (continuar) continue;
