@@ -31,7 +31,7 @@ function calcularSeries() {
   return [...mapa.values()].map(s => {
     s.itens.sort((a, b) => (a.volume || 0) - (b.volume || 0));
     const numeros = (lista) => [...new Set(lista.map(i => i.volume).filter(v => v > 0))].sort((a, b) => a - b);
-    s.tenho  = numeros(s.itens.filter(i => i.status !== "desejo"));   // lista de desejos não conta
+    s.tenho  = numeros(s.itens.filter(i => !naoTem(i)));   // lista de desejos e "não tenho" não contam
     s.desejo = numeros(s.itens.filter(i => i.status === "desejo")).filter(v => !s.tenho.includes(v));
     // total = o maior entre "Total de volumes" informado e o maior volume cadastrado
     s.total = Math.max(0, ...s.itens.map(i => i.totalSerie || 0), ...s.itens.map(i => i.volume || 0));
@@ -151,7 +151,7 @@ function abrirFicha(id, manterRolagem = false) {
       <h3>Série: ${serie.tenho.length} de ${serie.total} volumes</h3>
       <div class="barra"><i style="width:${Math.round(serie.tenho.length / serie.total * 100)}%"></i></div>
       <div class="volumes">${chips.join("")}</div>
-      <div class="legenda">Verde: tenho · Amarelo: lista de desejos · Tracejado: falta. Clique num volume para abrir.</div>`;
+      <div class="legenda">Verde: tenho · Amarelo: lista de desejos · Tracejado: falta ou "não tenho". Clique num volume para abrir.</div>`;
   }
 
   const capa = `${escapar(principal)}` +
@@ -211,7 +211,7 @@ function abrirFicha(id, manterRolagem = false) {
   $("fichaConteudo").innerHTML = `
     ${i.capa ? `<div class="ficha-fundo" style="background-image:url('${escapar(i.capa)}')"></div>` : ""}
     <div class="ficha-corpo">
-      <div class="ficha-capa t-${i.tipo}">${capa}</div>
+      <div class="ficha-capa t-${i.tipo} ${naoTem(i) ? "sem-ter" : ""}">${capa}</div>
       <div>
         <h2 id="fichaTitulo">${escapar(principal)}</h2>
         ${subtitulo ? `<p class="subt">${escapar(subtitulo)}</p>` : ""}

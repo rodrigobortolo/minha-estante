@@ -9,7 +9,7 @@
    e o site continua abrindo offline.
    Ao mudar a lista de arquivos, aumente o número da VERSAO.
 ------------------------------------------------------------------ */
-const VERSAO = "estante-v12";
+const VERSAO = "estante-v13";
 const ARQUIVOS = [
   "./",
   "index.html",

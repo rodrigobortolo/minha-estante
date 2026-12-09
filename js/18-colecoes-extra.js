@@ -13,9 +13,9 @@ let modoColecoes = lerPref("modo-colecoes") || "cards";   // "cards" (capas) ou 
 let situacaoMapa = "";      // "", "incompletas" ou "completas"
 let tipoMapa = "";          // "" ou hq/manga/revista/livro
 
-const NOMES_SITUACAO = { tenho: "Tenho", lendo: "Lendo", lido: "Lido", desejo: "Lista de desejos" };
+const NOMES_SITUACAO = { tenho: "Tenho", lendo: "Lendo", lido: "Lido", desejo: "Lista de desejos", naotenho: "Não tenho" };
 // quando há dois itens com o mesmo número, vale o "mais avançado"
-const PESO_STATUS = { lido: 4, lendo: 3, tenho: 2, desejo: 1 };
+const PESO_STATUS = { lido: 4, lendo: 3, tenho: 2, desejo: 1, naotenho: 0.5 };
 
 function seriesDoMapa() {
   const termo = $("busca").value.trim().toLowerCase();
@@ -80,7 +80,7 @@ function desenharMapa(series) {
       <h2 class="so-impressao">Minha estante · coleções · ${new Date().toLocaleDateString("pt-BR")}</h2>
       <div class="m-legenda">
         <span><i class="m-cel m-tenho"></i>Tenho</span><span><i class="m-cel m-lendo"></i>Lendo</span>
-        <span><i class="m-cel m-lido"></i>Lido</span><span><i class="m-cel m-desejo"></i>Desejo</span>
+        <span><i class="m-cel m-lido"></i>Lido</span><span><i class="m-cel m-desejo"></i>Desejo</span><span><i class="m-cel m-naotenho"></i>Não tenho</span>
         <span><i class="m-cel m-falta">7</i>Falta</span>
         <span class="m-total">${tem} de ${total} volumes · faltam ${faltam}</span>
       </div>

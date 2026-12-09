@@ -320,8 +320,8 @@ async function consultarNaLoja(codigo, extra) {
   }
   if (meu) {
     const s = serieDoItem(meu);
-    if (meu.status === "desejo") return resultadoLoja("desejo",
-      `<b>⭐ Está na sua lista de desejos</b><span>${escapar(meu.titulo)}</span>${progressoColecao(s)}
+    if (naoTem(meu)) return resultadoLoja(meu.status === "desejo" ? "desejo" : "falta",
+      `<b>${meu.status === "desejo" ? "⭐ Está na sua lista de desejos" : "🧩 Cadastrado como \"Não tenho\""}</b><span>${escapar(meu.titulo)}</span>${progressoColecao(s)}
        <div class="loja-botoes"><button type="button" class="btn principal" data-loja="comprei" data-id="${meu.id}">🛒 Comprei!</button></div>`);
     return resultadoLoja("tenho", `<b>✅ Você já tem</b><span>${escapar(meu.titulo)}${meu.status === "lido" ? " · lido" : meu.status === "lendo" ? " · lendo" : ""}</span>${progressoColecao(s)}`);
   }
@@ -337,7 +337,7 @@ async function consultarNaLoja(codigo, extra) {
   const vol = separarVolume(r.titulo);
   const s = vol ? colecaoParecida(vol.serie) : null;
   if (s && vol) {
-    const tenhoVol = s.itens.find(i => i.volume === vol.volume && i.status !== "desejo");
+    const tenhoVol = s.itens.find(i => i.volume === vol.volume && !naoTem(i));
     if (tenhoVol) return resultadoLoja("tenho", `<b>✅ Você já tem este volume</b><span>${escapar(s.nome)} vol. ${vol.volume} (cadastrado com outro ISBN)</span>${progressoColecao(s)}`);
     return resultadoLoja("falta", `<b>🧩 Falta na sua coleção!</b><span>${escapar(r.titulo)}</span>${progressoColecao(s)}${botoesLoja(codigo)}`);
   }

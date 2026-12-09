@@ -77,6 +77,8 @@ o app consulta sem ela automaticamente.
   (completas, maiores, mais perto de completar), edições especiais, estado, leitura e acervo
 - **AniList** (painel da coleção → ⋯): total de volumes da edição japonesa, gêneros, sinopse e situação da série
 - **Retrospectiva do ano**: imagem no formato de stories para baixar ou compartilhar
+- **Status "Não tenho"**: o item fica cadastrado (com capa e dados), em preto e branco e contando como "falta",
+  mas fora da lista de desejos; ao marcar "Tenho", a capa fica colorida
 - Backup (.json), CSV e atalhos de teclado (aperte `?`)
 
 ## Estrutura

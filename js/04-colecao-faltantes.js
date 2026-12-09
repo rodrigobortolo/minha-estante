@@ -12,7 +12,7 @@ function cardVolume(i) {
   const principal = i.titulo.split(": ")[0];
   const num = i.volume > 0 ? i.volume : null;
   const marcado = num && volumesMarcados.has(num);
-  const semTer = i.status === "desejo" ? "sem-ter" : "";   // ainda não tem: capa em preto e branco
+  const semTer = naoTem(i) ? "sem-ter" : "";   // ainda não tem: capa em preto e branco
   return `
     <button type="button" class="vol-card ${marcado ? "marcado" : ""}" data-vol-abrir="${i.id}"
       ${marcandoVolumes && num ? `data-num="${num}"` : ""} title="${escapar(i.titulo)}">
@@ -21,7 +21,7 @@ function cardVolume(i) {
       ${marcandoVolumes && num ? `<span class="marca-vol" aria-hidden="true">✓</span>` : ""}
       ${faixaStatus(i)}
       <span class="vol-num">${num ? "Vol. " + num : escapar(principal)}</span>
-      <span class="vol-status">${{ tenho: "Tenho", lendo: "Lendo", lido: "Lido", desejo: "Desejo" }[i.status] || ""}${i.favorito ? " ♥" : ""}</span>
+      <span class="vol-status">${{ tenho: "Tenho", lendo: "Lendo", lido: "Lido", desejo: "Desejo", naotenho: "Não tenho" }[i.status] || ""}${i.favorito ? " ♥" : ""}</span>
     </button>`;
 }
 
@@ -145,6 +145,7 @@ function barraMarcar(s) {
       <button type="button" class="btn" data-aplicar="tenho">📦 Tenho</button>
       <button type="button" class="btn" data-aplicar="lido">✅ Lido</button>
       <button type="button" class="btn" data-aplicar="desejo">⭐ Desejo</button>
+      <button type="button" class="btn" data-aplicar="naotenho">🚫 Não tenho</button>
       <button type="button" class="btn" data-col-acao="editarMarcados" title="Editar editora, autor, ano, gêneros, tags… dos marcados">✏️ Editar</button>
       <button type="button" class="btn" data-col-acao="marcar">Cancelar</button>
     </div>`;

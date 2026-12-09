@@ -127,6 +127,7 @@ function textoStatusCard(i) {
   }
   if (i.status === "lido") return `<div class="status lido">Lido${i.nota ? " · " + "★".repeat(i.nota) : ""}</div>`;
   if (i.status === "desejo") return `<div class="status desejo">Lista de desejos</div>`;
+  if (i.status === "naotenho") return `<div class="status naotenho">Não tenho</div>`;
   return "";
 }
 
@@ -142,7 +143,7 @@ function cardItem(i) {
     return `
       <article class="card ${selecionados.has(i.id) ? "selecionado" : ""}" data-abrir="${i.id}" tabindex="0"
         ${selecionando ? `aria-pressed="${selecionados.has(i.id)}"` : ""}>
-        <div class="capa t-${i.tipo} ${i.status === "desejo" ? "sem-ter" : ""}">
+        <div class="capa t-${i.tipo} ${naoTem(i) ? "sem-ter" : ""}">
           ${i.volume ? `<span class="selo-vol">#${escapar(i.volume)}</span>` : ""}${capa}
           ${selecionando ? `<span class="marca-sel" aria-hidden="true">✓</span>` : ""}
           <button class="fav ${i.favorito ? "on" : ""}" data-fav="${i.id}"

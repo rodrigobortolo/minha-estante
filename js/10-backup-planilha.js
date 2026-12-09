@@ -74,7 +74,7 @@ const COLUNAS_CSV = [
   ["dataCompra", "Data da compra"], ["lojaCompra", "Loja"], ["valorEstimado", "Valor estimado"],
   ["estado", "Estado"], ["especial", "Edição especial"], ["numeracao", "Numeração"],
 ];
-const NOMES_STATUS = { tenho: "Tenho", lendo: "Lendo", lido: "Lido", desejo: "Lista de desejos" };
+const NOMES_STATUS = { tenho: "Tenho", lendo: "Lendo", lido: "Lido", desejo: "Lista de desejos", naotenho: "Não tenho" };
 
 function valorCSV(i, campo) {
   const v = i[campo];
@@ -178,6 +178,7 @@ function converterCSV(campo, v) {
       return /manga/.test(n) ? "manga" : /^hq|quadrinho|comic|gibi|graphic/.test(n) ? "hq" : /revista|magazine/.test(n) ? "revista" : "livro";
     case "status":
       return /^lido|^read|^lida/.test(n) ? "lido" : /lendo|reading/.test(n) ? "lendo"
+           : /nao ?tenho|falta/.test(n) ? "naotenho"
            : /desejo|lista|quero|wish/.test(n) ? "desejo" : "tenho";
     case "volume": if (/^0+$/.test(String(v).trim())) return 0;   // volume 0 existe (ex.: Jujutsu Kaisen 0)
       // segue igual aos outros números
@@ -354,7 +355,7 @@ async function exportarExcel(lista = itens, nome = `minha-estante-${hojeISO()}.x
   // listas de escolha (até 300 linhas a mais, para você adicionar itens)
   const listas = {
     tipo: '"HQ,Mangá,Revista,Livro"',
-    status: '"Tenho,Lendo,Lido,Lista de desejos"',
+    status: '"Tenho,Lendo,Lido,Lista de desejos,Não tenho"',
     favorito: '"sim,não"',
     estado: '"Lacrado,Novo,Ótimo,Bom,Regular,Danificado"',
   };
@@ -385,7 +386,7 @@ async function exportarExcel(lista = itens, nome = `minha-estante-${hojeISO()}.x
     "5. Excluir uma linha aqui NÃO exclui o item da estante (exclua pelo app).",
     "6. Salve como .xlsx e, no app, use ⋯ → Importar.",
     "",
-    "Tipo: HQ, Mangá, Revista ou Livro · Status: Tenho, Lendo, Lido ou Lista de desejos",
+    "Tipo: HQ, Mangá, Revista ou Livro · Status: Tenho, Lendo, Lido, Lista de desejos ou Não tenho",
     "Nota: 0 a 5 · Lido em: dd/mm/aaaa · Gêneros e Tags: separados por vírgula",
   ].forEach((texto, n) => { const c = ajuda.getCell(`A${n + 1}`); c.value = texto; if (n === 0) c.font = { bold: true, size: 14 }; });
 

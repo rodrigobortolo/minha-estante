@@ -6,7 +6,7 @@ let filtroTipo = "";       // "" = todos
 let editandoId = null;     // id do item em edição (null = novo)
 let capaAtual = "";        // imagem da capa em texto (data URL)
 // Versão do site: aumente a cada atualização (aparece no menu ⋯ e na página inicial)
-const VERSAO_APP = "1.17";
+const VERSAO_APP = "1.18";
 const DATA_VERSAO = "09/12/2026";
 
 // Campos de colecionador
@@ -51,7 +51,10 @@ let selecionando = false;  // modo "Selecionar" ligado?
 const selecionados = new Set();   // ids marcados (Set = lista sem repetidos)
 
 const TIPOS = { hq: "HQ", manga: "Mangá", revista: "Revista", livro: "Livro" };
-const STATUS = { tenho: "📦 Tenho", lendo: "📖 Lendo", lido: "✅ Lido", desejo: "⭐ Desejo" };
+const STATUS = { tenho: "📦 Tenho", lendo: "📖 Lendo", lido: "✅ Lido", desejo: "⭐ Desejo", naotenho: "🚫 Não tenho" };
+// "Não tem" o exemplar: lista de desejos OU "não tenho" (cadastrado, mas não quer necessariamente).
+// Esses ficam com a capa em preto e branco e contam como "falta" na coleção.
+const naoTem = (i) => i.status === "desejo" || i.status === "naotenho";
 
 // Atalho para pegar elementos pelo id
 const $ = (id) => document.getElementById(id);

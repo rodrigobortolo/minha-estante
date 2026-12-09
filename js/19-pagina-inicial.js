@@ -13,7 +13,7 @@ function saudacao() {
 }
 
 function capinha(i, extra = "") {
-  return `<div class="in-capa t-${i.tipo} ${i.status === "desejo" ? "sem-ter" : ""}">
+  return `<div class="in-capa t-${i.tipo} ${naoTem(i) ? "sem-ter" : ""}">
       ${escapar((i.titulo || "?").slice(0, 2))}
       ${i.capa ? `<img src="${escapar(i.capa)}" alt="" loading="lazy" onerror="this.remove()">` : ""}${extra}
     </div>`;
