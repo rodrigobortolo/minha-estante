@@ -81,9 +81,9 @@ function abrirColecao(chave, manterRolagem = false) {
 
   $("colecaoConteudo").innerHTML = `
     <div class="col-topo">
-      ${s.capa ? `<div class="col-fundo" style="background-image:url('${escapar(s.capa)}')"></div>` : ""}
+      ${s.capa ? `<div class="col-fundo ${s.capaSemTer ? "sem-ter" : ""}" style="background-image:url('${escapar(s.capa)}')"></div>` : ""}
       <div class="col-topo-conteudo">
-        <div class="ficha-capa t-${s.tipo}">${escapar(s.nome)}
+        <div class="ficha-capa t-${s.tipo} ${s.capaSemTer ? "sem-ter" : ""}">${escapar(s.nome)}
           ${s.capa ? `<img src="${escapar(s.capa)}" alt="Capa de ${escapar(s.nome)}" onerror="this.remove()">` : ""}</div>
         <div>
           <h2 id="colTitulo">${escapar(s.nome)}</h2>
@@ -403,7 +403,7 @@ function desenharFaltantes() {
       </div>
       ${series.map(s => `
         <div class="falta-linha">
-          <div class="vol-capa t-${s.tipo}" data-colecao="${escapar(s.chave)}" title="Abrir a coleção">
+          <div class="vol-capa t-${s.tipo} ${s.capaSemTer ? "sem-ter" : ""}" data-colecao="${escapar(s.chave)}" title="Abrir a coleção">
             ${escapar(s.nome.slice(0, 18))}${s.capa ? `<img src="${escapar(s.capa)}" alt="" loading="lazy" onerror="this.remove()">` : ""}</div>
           <div>
             <h3>${escapar(s.nome)}</h3>

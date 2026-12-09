@@ -38,7 +38,12 @@ function calcularSeries() {
     s.faltam = [];
     for (let v = 1; v <= s.total; v++) if (!s.tenho.includes(v)) s.faltam.push(v);
     s.tipo = s.itens[0].tipo;
-    s.capa = (s.itens.find(i => i.capa) || {}).capa || "";
+    // capa da coleção: a do 1º volume que você TEM; se nenhum seu tiver imagem,
+    // usa a de um que você não tem, mas em preto e branco
+    const comCapa = s.itens.filter(i => i.capa).sort((a, b) => (a.volume ?? 9999) - (b.volume ?? 9999));
+    const doDono = comCapa.find(i => !naoTem(i));
+    s.capa = (doDono || comCapa[0] || {}).capa || "";
+    s.capaSemTer = !doDono && !!s.capa;
     // capas guardadas dos volumes que você ainda não tem (veja 18-colecoes-extra.js)
     s.capasVolumes = Object.assign({}, ...s.itens.map(i => i.capasVolumes || {}));
     s.lancamento = (s.itens.find(i => i.proximoLancamento) || {}).proximoLancamento || null;
@@ -74,7 +79,7 @@ function desenharSeries() {
       : `<span class="completa">✔ Coleção completa${s.total ? "" : "?"}</span>`;
     return `
       <article class="card serie-card" data-serie="${escapar(s.chave)}" tabindex="0">
-        <div class="capa t-${s.tipo}">
+        <div class="capa t-${s.tipo} ${s.capaSemTer ? "sem-ter" : ""}">
           <span class="etiqueta">${TIPOS[s.tipo]}</span>${capa}
           <span class="pilha">${s.itens.length} ${s.itens.length === 1 ? "item" : "itens"}</span>
         </div>

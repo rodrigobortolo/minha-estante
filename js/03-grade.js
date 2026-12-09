@@ -89,7 +89,7 @@ function cardColecao(s) {
   return `
     <article class="card colecao-card" data-colecao="${escapar(s.chave)}" tabindex="0"
       aria-label="Coleção ${escapar(s.nome)}: ${s.tenho.length} de ${s.total || "?"} volumes">
-      <div class="capa t-${s.tipo}">${capa}
+      <div class="capa t-${s.tipo} ${s.capaSemTer ? "sem-ter" : ""}">${capa}
         <span class="pilha">${s.tenho.length}/${s.total || "?"}</span>
       </div>
       <div class="progresso-col" title="${s.tenho.length} de ${s.total} volumes adquiridos"><i style="width:${pct}%"></i></div>
