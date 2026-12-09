@@ -321,6 +321,8 @@ function separarVolume(titulo) {
   const m = titulo.match(/^(.*?)[\s\-–:,]*(?:vol(?:ume)?|n[º°o]|#|edi[çc][ãa]o)[\s.,:º°-]*(\d+)\b/i)
          || titulo.match(/^(.*\D)\s+(\d{1,3})$/);
   if (!m) return null;
+  // número solto no fim só vale como volume até 199 ("Fahrenheit 451" não é o volume 451)
+  if (!/vol|n[º°o]|#|edi/i.test(titulo.slice(m[1].length)) && Number(m[2]) > 199) return null;
   // tira sobras do fim do nome: "A Saga do Batman vol," → "A Saga do Batman"
   const serie = m[1].replace(/[\s\-–:,.]*(?:vol(?:ume)?|n[º°o]|#|edi[çc][ãa]o)?[\s\-–:,.]*$/i, "").trim();
   return serie ? { serie, volume: Number(m[2]) } : null;

@@ -171,7 +171,9 @@ function converterCSV(campo, v) {
     case "status":
       return /^lido|^read|^lida/.test(n) ? "lido" : /lendo|reading/.test(n) ? "lendo"
            : /desejo|lista|quero|wish/.test(n) ? "desejo" : "tenho";
-    case "volume": case "totalSerie": case "ano": case "paginas": return numero(v) ? Math.round(numero(v)) : null;
+    case "volume": if (/^0+$/.test(String(v).trim())) return 0;   // volume 0 existe (ex.: Jujutsu Kaisen 0)
+      // segue igual aos outros números
+    case "totalSerie": case "ano": case "paginas": return numero(v) ? Math.round(numero(v)) : null;
     case "preco": return numero(v);
     case "nota": {
       const estrelas = (v.match(/★/g) || []).length;
@@ -235,8 +237,9 @@ async function importarLinhas(linhas, origemNome) {
       let mudou = false;
       for (const [campo, valor] of Object.entries(valores)) {
         if (campo === "id" || (campo === "titulo" && !valor)) continue;
+        // "" e vazio são a mesma coisa (não conta como mudança)
         const final = valor ?? (campo in vazioCampo ? vazioCampo[campo] : null);
-        const atual = existente[campo] ?? (campo in vazioCampo ? vazioCampo[campo] : null);
+        const atual = (existente[campo] === "" ? null : existente[campo]) ?? (campo in vazioCampo ? vazioCampo[campo] : null);
         if (JSON.stringify(final) === JSON.stringify(atual)) continue;
         novo[campo] = final;
         if (final === null || (Array.isArray(final) && !final.length)) delete novo.origem[campo];
@@ -297,6 +300,7 @@ const LARGURAS_XLSX = { id: 14, titulo: 42, tipo: 10, status: 15, serie: 28, vol
 function valorExcel(i, campo) {
   const v = i[campo];
   if (v === null || v === undefined || v === "") return null;
+  if (campo === "volume" && Number(v) === 0) return 0;
   if (["volume", "totalSerie", "ano", "paginas", "preco"].includes(campo)) return Number(v) || null;
   if (campo === "nota") return v ? Number(v) : null;
   if (campo === "isbn") return String(v);             // texto: o Excel não estraga o número
