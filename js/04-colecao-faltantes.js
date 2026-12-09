@@ -26,8 +26,21 @@ function cardVolume(i) {
 }
 
 // Um volume que falta: tocar adiciona (ou marca, no modo "Marcar vários")
+// Volume que falta: ao tocar no "+", o card pergunta como cadastrar
+let escolhendoVolume = null;
 function cardVolumeFaltando(v, capa = "") {
   const marcado = volumesMarcados.has(v);
+  if (escolhendoVolume === v && !marcandoVolumes) return `
+    <div class="vol-card falta escolhendo" role="group" aria-label="Cadastrar o volume ${v} como">
+      <div class="vol-escolha">
+        <button type="button" class="btn principal" data-novo-vol="${v}" data-novo-status="tenho">📦 Tenho</button>
+        <button type="button" class="btn" data-novo-vol="${v}" data-novo-status="naotenho">🚫 Não tenho</button>
+        <button type="button" class="btn" data-novo-vol="${v}" data-novo-status="desejo">⭐ Desejo</button>
+        <button type="button" class="link" data-novo-vol="cancelar">cancelar</button>
+      </div>
+      <span class="vol-num">Vol. ${v}</span>
+      <span class="vol-status">cadastrar como…</span>
+    </div>`;
   return `
     <button type="button" class="vol-card falta ${marcado ? "marcado" : ""}" data-add-vol="${v}"
       ${marcandoVolumes ? `data-num="${v}"` : ""} title="Adicionar o volume ${v}">
@@ -269,6 +282,7 @@ function presetVolume(s, volume) {
   const base = s.itens.find(i => i.volume === 1) || s.itens[0];
   return {
     tipo: base.tipo, serie: s.nome, volume, totalSerie: s.total > 1 ? s.total : "",
+    titulo: volume ? `${s.nome} ${volume}` : "",           // o título acompanha se você mudar o volume
     autor: base.autor || "", editora: base.editora || "", status: "tenho",
     capaSugerida: (s.capasVolumes || {})[volume] || "",
   };
@@ -295,8 +309,16 @@ $("colecao").addEventListener("click", async (e) => {
   const vol = e.target.closest("[data-vol-abrir]");
   if (vol) return abrirFicha(vol.dataset.volAbrir);                 // a ficha abre por cima
 
+  const novo = e.target.closest("[data-novo-vol]");
+  if (novo) {
+    const v = Number(novo.dataset.novoVol);
+    escolhendoVolume = null;
+    if (novo.dataset.novoVol === "cancelar") return abrirColecao(s.chave, true);
+    abrirColecao(s.chave, true);
+    return abrirFormulario(null, { ...presetVolume(s, v), status: novo.dataset.novoStatus });
+  }
   const add = e.target.closest("[data-add-vol]");
-  if (add) return abrirFormulario(null, presetVolume(s, Number(add.dataset.addVol)));
+  if (add) { escolhendoVolume = Number(add.dataset.addVol); return abrirColecao(s.chave, true); }
 
   const filtro = e.target.closest("[data-filtrar-campo]");
   if (filtro) { $("colecao").close(); return filtrarPor(filtro.dataset.filtrarCampo, filtro.dataset.filtrarValor); }
@@ -441,6 +463,7 @@ $("colecao").addEventListener("close", () => {
   marcandoVolumes = false;
   volumesMarcados.clear();
   modoColecao = "";
+  escolhendoVolume = null;
 });
 
 // Depois de editar vários pela coleção, volta para o painel atualizado

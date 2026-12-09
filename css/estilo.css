@@ -840,3 +840,10 @@ body.selecionando #aviso { bottom: calc(150px + env(safe-area-inset-bottom)); }
 }
 .ficha-capa.sem-ter, .in-capa.sem-ter { background: var(--papel-2); }
 .col-fundo.sem-ter { filter: grayscale(1) blur(30px); }
+
+/* ---------- 31. ESCOLHA AO TOCAR NO "+" DE UM VOLUME ---------- */
+.vol-card.escolhendo { cursor: default; }
+.vol-escolha { aspect-ratio: 2 / 3; display: grid; align-content: center; gap: 5px; padding: 6px; border: 2px solid var(--acento);
+  border-radius: 8px; background: var(--papel); }
+.vol-escolha .btn { min-height: 30px; padding: 0 6px; font-size: 12px; white-space: nowrap; }
+.vol-escolha .link { font-size: 12px; justify-self: center; }
