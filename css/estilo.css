@@ -903,3 +903,4 @@ body.selecionando #aviso { bottom: calc(150px + env(safe-area-inset-bottom)); }
 .tv-falta-texto { color: var(--fraco); font-size: .8rem; font-style: italic; }
 .col-direita { display: inline-flex; align-items: center; gap: 8px; margin-left: auto; }
 .tv input[list] { min-width: 120px; }
+.info .status.tenho { color: var(--fraco); }

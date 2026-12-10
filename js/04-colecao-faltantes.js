@@ -573,14 +573,14 @@ function mudancasDaTabela(item, campo, el) {
   const v = el.value.trim();
   switch (campo) {
     case "tenho":
-      if (el.checked) return naoTem(item) ? { status: "tenho" } : null;
-      return { status: "naotenho" };
+      if (el.checked) return naoTem(item) ? mudancasDeStatus(item, "tenho") : null;
+      return mudancasDeStatus(item, "naotenho");
     case "lido":
-      if (el.checked) return { ...mudancasDeStatus(item, "lido"), vezesLido: Math.max(1, item.vezesLido || 0) };
-      return { status: "tenho" };
+      if (el.checked) return mudancasDeStatus(item, "lido");
+      return mudancasDeStatus(item, "tenho");
     case "dataLeitura": {
       const m = { dataLeitura: v, dataDesconhecida: false };
-      if (v && item.status !== "lido") Object.assign(m, mudancasDeStatus(item, "lido"), { vezesLido: Math.max(1, item.vezesLido || 0) });
+      if (v && item.status !== "lido") Object.assign(m, mudancasDeStatus(item, "lido"), { dataLeitura: v });
       return m;
     }
     case "vezesLido": {

@@ -261,15 +261,27 @@ function abrirFicha(id, manterRolagem = false) {
 }
 
 // Salva mudanças no item aberto na ficha e redesenha tudo
-async function atualizarFicha(mudancas, mensagem) {
+async function atualizarFicha(mudancas, mensagem, comDesfazer = false) {
   const item = itens.find(x => x.id === fichaId);
   if (!item) return;
+  const antes = { ...item };
   const rolagem = $("ficha").scrollTop;
   await bd.salvar({ ...item, ...mudancas });
   await recarregar();
   abrirFicha(fichaId, true);
   $("ficha").scrollTop = rolagem;
-  if (mensagem) avisar(mensagem);
+  if (!mensagem) return;
+  if (!comDesfazer) return avisar(mensagem);
+  avisar(mensagem, {
+    texto: "Desfazer",
+    acao: async () => {
+      await bd.salvar(antes);
+      await recarregar();
+      if ($("ficha").open && fichaId === antes.id) abrirFicha(antes.id, true);
+      document.dispatchEvent(new Event("itens-salvos"));
+      avisar("Desfeito.");
+    },
+  });
 }
 
 // Regras ao trocar o status
@@ -278,10 +290,23 @@ async function atualizarFicha(mudancas, mensagem) {
 // a data certa, ou "Não lembro" — assim as estatísticas não ficam erradas.
 function mudancasDeStatus(item, novo, comData = false) {
   const m = { status: novo };
-  if (novo === "lendo" && !item.dataInicio) m.dataInicio = hojeISO();
+  const relendo = item.status === "lendo" && item.vezesLido >= 1;   // já tinha lido antes
+  if (novo === "lendo") {
+    if (item.status === "lido") {
+      // releitura: começa do zero, guardando que já leu (vezes lido)
+      Object.assign(m, { paginaAtual: 0, dataInicio: hojeISO(), vezesLido: Math.max(1, item.vezesLido || 0) });
+    } else if (!item.dataInicio) m.dataInicio = hojeISO();
+  }
   if (novo === "lido") {
-    if (comData && !item.dataLeitura) { m.dataLeitura = hojeISO(); m.dataDesconhecida = false; }
+    if (comData && (!item.dataLeitura || relendo)) { m.dataLeitura = hojeISO(); m.dataDesconhecida = false; }
+    else if (relendo) { m.dataLeitura = ""; m.dataDesconhecida = false; }   // pergunta a data da nova leitura
     if (item.paginas) m.paginaAtual = item.paginas;      // terminou = última página
+    m.vezesLido = relendo ? item.vezesLido + 1 : Math.max(1, item.vezesLido || 0);
+  }
+  // deixou de ser "lido" (e não é releitura): apaga os restos da leitura
+  if (item.status === "lido" && novo !== "lido" && novo !== "lendo") {
+    Object.assign(m, { dataLeitura: "", dataDesconhecida: false, paginaAtual: null, dataInicio: null,
+                       vezesLido: item.vezesLido > 1 ? item.vezesLido - 1 : null });
   }
   return m;
 }
@@ -337,7 +362,7 @@ $("ficha").addEventListener("click", async (e) => {
   const botaoStatus = e.target.closest("[data-status]");
   if (botaoStatus && botaoStatus.dataset.status !== item.status) {
     const novo = botaoStatus.dataset.status;
-    return atualizarFicha(mudancasDeStatus(item, novo, botaoStatus.hasAttribute("data-hoje")), "Status: " + STATUS[novo]);
+    return atualizarFicha(mudancasDeStatus(item, novo, botaoStatus.hasAttribute("data-hoje")), "Status: " + STATUS[novo], true);
   }
   const nota = e.target.closest("[data-nota]");
   if (nota) {

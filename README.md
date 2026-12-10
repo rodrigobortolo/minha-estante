@@ -92,6 +92,11 @@ o app consulta sem ela automaticamente.
   lido em, vezes lido, nota, preço pago, condição, loja, adquirido em, cópias e minhas notas. Salva sozinho
   (com Desfazer), Enter desce para o volume de baixo e marcar um volume que falta já o cadastra como Tenho.
   O botão ▦ volta para as capas, e o app lembra a escolha
+- **Busca** ignora acentos e a ordem das palavras ("historia universo" acha "A História do Universo Marvel");
+  quem bate no título, série ou autor aparece antes de quem bate só na sinopse
+- **Status**: todo card mostra o status (Tenho em cinza). Trocar o status na ficha tem Desfazer; tirar o "Lido"
+  apaga a data de leitura; reler (Lido → Lendo) recomeça da página 0 e, ao terminar, soma +1 em "vezes lido".
+  Filtro "📚 Tudo que tenho" junta Tenho, Lendo e Lido
 - Backup (.json), CSV e atalhos de teclado (aperte `?`)
 
 ## Estrutura

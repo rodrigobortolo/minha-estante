@@ -14,7 +14,7 @@ function desenharContadores() {
 }
 
 function itensVisiveis() {
-  const termo = $("busca").value.trim().toLowerCase();
+  const palavras = textoBusca($("busca").value).split(" ").filter(Boolean);
   const status = $("filtroStatus").value;
   const tag = $("filtroTag").value;
   const genero = $("filtroGenero").value;
@@ -26,12 +26,12 @@ function itensVisiveis() {
     (!filtroExtra || casaFiltroExtra(i)) &&
     (!status || (status === "favoritos" ? i.favorito
                : status === "lidosemdata" ? i.status === "lido" && !i.dataLeitura && !i.dataDesconhecida
+               : status === "possuo" ? ["tenho", "lendo", "lido"].includes(i.status)
                : i.status === status)) &&
     (!tag || (i.tags || []).includes(tag)) &&
     (!genero || (i.generos || []).some(g => g.toLowerCase() === genero.toLowerCase())) &&
     (!editora || normalizar(i.editora) === normalizar(editora)) &&
-    (!termo || [i.titulo, i.serie, i.autor, i.editora, i.isbn, i.obs, ...(i.tags || []), ...(i.generos || [])]
-                 .join(" ").toLowerCase().includes(termo))
+    (!palavras.length || casaBusca(i, palavras))
   );
 
   const ordem = $("ordem").value;
@@ -45,7 +45,25 @@ function itensVisiveis() {
     preco:    (a, b) => (b.preco || 0) - (a.preco || 0),
     leitura:  (a, b) => (b.dataLeitura || "").localeCompare(a.dataLeitura || ""),
   };
-  return lista.sort(comparar[ordem]);
+  lista.sort(comparar[ordem]);
+  // na busca, quem bate no título, série ou autor vem antes de quem bate só na sinopse
+  if (palavras.length) {
+    const principais = lista.filter(i => casaBusca(i, palavras, false));
+    return [...principais, ...lista.filter(i => !principais.includes(i))];
+  }
+  return lista;
+}
+
+// Busca: ignora acentos, maiúsculas e a ordem das palavras ("historia universo" acha "A História do Universo")
+function textoBusca(t) {
+  return String(t ?? "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase()
+    .replace(/[^a-z0-9]+/g, " ").trim();
+}
+function casaBusca(i, palavras, comSinopse = true) {
+  const campos = [i.titulo, i.serie, i.autor, i.editora, i.isbn, i.lojaCompra, i.anotacao,
+                  ...(i.tags || []), ...(i.generos || []), comSinopse ? i.obs : ""];
+  const texto = " " + textoBusca(campos.join(" ")) + " ";
+  return palavras.every(p => texto.includes(p));
 }
 
 function desenharGrade() {
@@ -119,7 +137,7 @@ function primeiroAutor(texto) {
   return (texto || "").split(",")[0].trim();
 }
 
-// Uma linha curta de status embaixo do título (só quando diz algo útil)
+// Uma linha curta de status embaixo do título
 function textoStatusCard(i) {
   if (i.status === "lendo") {
     const pct = i.paginas ? ` ${Math.min(100, Math.round((i.paginaAtual || 0) / i.paginas * 100))}%` : "";
@@ -128,6 +146,7 @@ function textoStatusCard(i) {
   if (i.status === "lido") return `<div class="status lido">Lido${i.nota ? " · " + "★".repeat(i.nota) : ""}</div>`;
   if (i.status === "desejo") return `<div class="status desejo">Lista de desejos</div>`;
   if (i.status === "naotenho") return `<div class="status naotenho">Não tenho</div>`;
+  if (i.status === "tenho") return `<div class="status tenho">Tenho</div>`;
   return "";
 }
 
