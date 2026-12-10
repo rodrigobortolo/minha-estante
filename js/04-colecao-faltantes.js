@@ -115,6 +115,11 @@ function abrirColecao(chave, manterRolagem = false) {
         <button type="button" class="btn principal" data-col-acao="proximo">+ Volume ${proximo}</button>
         <button type="button" class="btn" data-col-acao="marcar" aria-pressed="${marcandoVolumes}">☑️ Marcar vários</button>
         <span class="espaco"></span>
+        <div class="col-direita">
+        <div class="vis-volumes" role="group" aria-label="Mostrar volumes como">
+          <button type="button" class="btn-icone" data-col-acao="vis-capas" aria-pressed="${visaoVolumes !== "tabela"}" title="Capas">▦</button>
+          <button type="button" class="btn-icone" data-col-acao="vis-tabela" aria-pressed="${visaoVolumes === "tabela"}" title="Lista com detalhes">☰</button>
+        </div>
         <details class="menu col-menu">
           <summary class="btn-icone" aria-label="Mais opções da coleção" title="Mais opções">⋯</summary>
           <div class="menu-lista">
@@ -128,13 +133,16 @@ function abrirColecao(chave, manterRolagem = false) {
             <button type="button" data-col-acao="grade">📚 Ver volumes na estante</button>
           </div>
         </details>
+        </div>
       </div>
       ${blocoEdicaoColecao(s)}
-      <div class="vol-grade">${blocos.join("")}</div>
+      ${visaoVolumes === "tabela" && !marcandoVolumes ? tabelaVolumes(s) : `<div class="vol-grade">${blocos.join("")}</div>`}
     </div>
     ${marcandoVolumes ? barraMarcar(s) : `
     <div class="ficha-rodape">
-      <span class="dica" style="margin:0 auto 0 0">Toque num volume para abrir · no + para adicionar.</span>
+      <span class="dica" style="margin:0 auto 0 0">${visaoVolumes === "tabela"
+        ? "Altere direto na lista: salva sozinho (com Desfazer)."
+        : "Toque num volume para abrir · no + para adicionar."}</span>
       <button type="button" class="btn" data-col-acao="fechar">Fechar</button>
     </div>`}`;
 
@@ -327,6 +335,12 @@ $("colecao").addEventListener("click", async (e) => {
 
   const acao = e.target.closest("[data-col-acao]")?.dataset.colAcao;
   if (acao === "fechar") $("colecao").close();
+  if (acao === "vis-capas" || acao === "vis-tabela") {
+    visaoVolumes = acao === "vis-tabela" ? "tabela" : "capas";
+    gravarPref("visao-volumes", visaoVolumes);
+    marcandoVolumes = false;
+    return abrirColecao(s.chave, true);
+  }
   if (acao === "proximo") {
     const semItem = s.faltam.filter(v => !s.itens.some(i => i.volume === v));
     abrirFormulario(null, presetVolume(s, semItem[0] || s.total + 1));
@@ -485,4 +499,177 @@ let colecaoParaAtualizar = "";
 document.addEventListener("itens-salvos", () => {
   if (colecaoParaAtualizar && $("colecao").open) abrirColecao(colecaoParaAtualizar, true);
   colecaoParaAtualizar = "";
+});
+
+
+/* ---- Volumes em lista (tabela editável) ----
+   Cada linha é um volume; o que você muda ali é salvo na hora (com Desfazer).
+   Volumes que faltam aparecem também: marque a caixinha para cadastrar. */
+let visaoVolumes = lerPref("visao-volumes") || "capas";   // "capas" ou "tabela"
+let focoTabela = "";                                      // para voltar ao mesmo campo depois de salvar
+
+const LOJAS_COMUNS = ["Amazon", "Panini", "Shopee", "Mercado Livre", "Sebo", "Banca", "Comix", "Livraria"];
+
+function linhaVolume(i) {
+  const num = i.volume || i.volume === 0 ? `Vol. ${i.volume}` : escapar(i.titulo.split(": ")[0]);
+  const tem = !naoTem(i);
+  const vezes = i.vezesLido ?? (i.status === "lido" ? 1 : 0);
+  const opcoes = (lista, atual, vazio = "–") => `<option value="">${vazio}</option>` +
+    lista.map(([v, t]) => `<option value="${v}" ${String(atual ?? "") === String(v) ? "selected" : ""}>${t}</option>`).join("");
+  const preco = i.preco ? Number(i.preco).toFixed(2).replace(".", ",") : "";
+  const campo = (c) => `data-tv="${c}" aria-label="${c} de ${num}"`;
+  return `
+    <tr data-tv-id="${i.id}" class="${tem ? "" : "tv-nao"}">
+      <th scope="row"><label class="tv-vol"><input type="checkbox" ${campo("tenho")} ${tem ? "checked" : ""}>
+        <button type="button" class="link-filtro" data-vol-abrir="${i.id}" title="Abrir a ficha">${num}</button></label>
+        ${{ lendo: '<span class="tv-tag">lendo</span>', desejo: '<span class="tv-tag">desejo</span>' }[i.status] || ""}</th>
+      <td class="tv-centro"><input type="checkbox" ${campo("lido")} ${i.status === "lido" ? "checked" : ""}></td>
+      <td><input type="date" ${campo("dataLeitura")} value="${i.dataLeitura || ""}"></td>
+      <td><input type="number" min="0" max="99" class="tv-curto" ${campo("vezesLido")} value="${vezes}"></td>
+      <td><select ${campo("nota")}>${opcoes([1, 2, 3, 4, 5].map(n => [n, "★".repeat(n)]), i.nota || "")}</select></td>
+      <td><input type="text" inputmode="decimal" class="tv-preco" placeholder="R$" ${campo("preco")} value="${preco}"></td>
+      <td><select ${campo("estado")}>${opcoes(Object.entries(NOMES_ESTADO), i.estado)}</select></td>
+      <td><input type="text" list="tvLojas" placeholder="Shopee, sebo…" ${campo("lojaCompra")} value="${escapar(i.lojaCompra || "")}"></td>
+      <td><input type="date" ${campo("dataCompra")} value="${i.dataCompra || ""}"></td>
+      <td><input type="number" min="1" max="99" class="tv-curto" ${campo("copias")} value="${i.copias || 1}"></td>
+      <td><input type="text" class="tv-nota" placeholder="Adicionar nota" ${campo("anotacao")} value="${escapar(i.anotacao || "")}"></td>
+    </tr>`;
+}
+
+function linhaFaltando(v) {
+  return `
+    <tr class="tv-falta">
+      <th scope="row"><label class="tv-vol"><input type="checkbox" data-tv-novo="${v}" aria-label="Cadastrar o volume ${v} como Tenho">
+        <span>Vol. ${v}</span></label></th>
+      <td colspan="10" class="tv-falta-texto">falta · marque a caixinha para cadastrar como <b>Tenho</b></td>
+    </tr>`;
+}
+
+function tabelaVolumes(s) {
+  const linhas = [];
+  for (let v = 1; v <= s.total; v++) {
+    const doVolume = s.itens.filter(i => i.volume === v);
+    if (doVolume.length) doVolume.forEach(i => linhas.push(linhaVolume(i)));
+    else linhas.push(linhaFaltando(v));
+  }
+  s.itens.filter(i => !(i.volume > 0)).forEach(i => linhas.push(linhaVolume(i)));
+  const lojas = [...new Set([...itens.map(i => (i.lojaCompra || "").trim()).filter(Boolean), ...LOJAS_COMUNS])];
+  return `
+    <div class="tv-rolar">
+      <table class="tv">
+        <thead><tr>
+          <th scope="col">Volume</th><th scope="col">Lido</th><th scope="col">Lido em</th><th scope="col">Vezes lido</th>
+          <th scope="col">Nota</th><th scope="col">Preço pago</th><th scope="col">Condição</th><th scope="col">Loja</th>
+          <th scope="col">Adquirido em</th><th scope="col">Cópias</th><th scope="col">Notas</th>
+        </tr></thead>
+        <tbody>${linhas.join("")}</tbody>
+      </table>
+    </div>
+    <datalist id="tvLojas">${lojas.map(l => `<option value="${escapar(l)}">`).join("")}</datalist>`;
+}
+
+// o que muda no item quando um campo da tabela muda
+function mudancasDaTabela(item, campo, el) {
+  const v = el.value.trim();
+  switch (campo) {
+    case "tenho":
+      if (el.checked) return naoTem(item) ? { status: "tenho" } : null;
+      return { status: "naotenho" };
+    case "lido":
+      if (el.checked) return { ...mudancasDeStatus(item, "lido"), vezesLido: Math.max(1, item.vezesLido || 0) };
+      return { status: "tenho" };
+    case "dataLeitura": {
+      const m = { dataLeitura: v, dataDesconhecida: false };
+      if (v && item.status !== "lido") Object.assign(m, mudancasDeStatus(item, "lido"), { vezesLido: Math.max(1, item.vezesLido || 0) });
+      return m;
+    }
+    case "vezesLido": {
+      const n = Math.max(0, Math.round(Number(v) || 0));
+      const m = { vezesLido: n };
+      if (n > 0 && item.status !== "lido") Object.assign(m, mudancasDeStatus(item, "lido"));
+      return m;
+    }
+    case "nota": return { nota: Number(v) || 0 };
+    case "preco": {
+      let t = v.replace(/[^\d,.]/g, "");
+      if (t.includes(",") && t.includes(".")) t = t.replace(/\./g, "");
+      const n = Number(t.replace(",", "."));
+      return { preco: n > 0 ? Math.round(n * 100) / 100 : null };
+    }
+    case "estado": return { estado: v };
+    case "lojaCompra": return { lojaCompra: v };
+    case "dataCompra": return { dataCompra: v };
+    case "copias": return { copias: Math.max(1, Math.round(Number(v) || 1)) };
+    case "anotacao": return { anotacao: v };
+  }
+  return null;
+}
+
+// lembra em qual campo você está (o painel é redesenhado depois de salvar)
+$("colecao").addEventListener("focusin", (e) => {
+  const el = e.target.closest("[data-tv], [data-tv-novo]");
+  if (!el) return;
+  const linha = el.closest("tr");
+  focoTabela = el.dataset.tvNovo ? `novo-${el.dataset.tvNovo}` : `${linha.dataset.tvId}|${el.dataset.tv}`;
+});
+
+function voltarFocoTabela(rolagemX) {
+  const caixa = $("colecao").querySelector(".tv-rolar");
+  if (caixa) caixa.scrollLeft = rolagemX;
+  if (!focoTabela) return;
+  const [id, campo] = focoTabela.split("|");
+  const el = focoTabela.startsWith("novo-")
+    ? $("colecao").querySelector(`[data-tv-novo="${focoTabela.slice(5)}"]`) ||
+      $("colecao").querySelector(`tr[data-tv-id] [data-tv="tenho"]`)
+    : $("colecao").querySelector(`tr[data-tv-id="${CSS.escape(id)}"] [data-tv="${campo}"]`);
+  if (el) el.focus({ preventScroll: true });
+}
+
+$("colecao").addEventListener("change", async (e) => {
+  const el = e.target.closest("[data-tv], [data-tv-novo]");
+  if (!el) return;
+  const s = calcularSeries().find(x => x.chave === colecaoAtual);
+  if (!s) return;
+  const rolagemX = $("colecao").querySelector(".tv-rolar")?.scrollLeft || 0;
+
+  // volume que faltava: cria o item já com os dados da coleção
+  if (el.dataset.tvNovo) {
+    const v = Number(el.dataset.tvNovo);
+    const base = presetVolume(s, 0);
+    const novo = {
+      id: novoId(), titulo: `${s.nome} ${v}`, tipo: base.tipo, serie: s.nome, volume: v,
+      totalSerie: s.total > 1 ? s.total : null, autor: base.autor, editora: base.editora,
+      status: "tenho", nota: 0, tags: [], generos: [], capa: s.capasVolumes[v] || "", favorito: false, criadoEm: Date.now(),
+      origem: { titulo: "manual", serie: "manual", volume: "manual" },
+    };
+    await bd.salvar(novo);
+    await recarregar();
+    document.dispatchEvent(new Event("itens-salvos"));
+    focoTabela = `${novo.id}|tenho`;
+    voltarFocoTabela(rolagemX);
+    return avisar(`Vol. ${v} cadastrado como Tenho.`, {
+      texto: "Desfazer",
+      acao: async () => { await bd.apagar(novo.id); await recarregar(); avisar("Desfeito."); },
+    });
+  }
+
+  const item = itens.find(i => i.id === el.closest("tr").dataset.tvId);
+  if (!item) return;
+  const m = mudancasDaTabela(item, el.dataset.tv, el);
+  if (!m || Object.entries(m).every(([k, v]) => (item[k] ?? "") === (v ?? ""))) return;
+  const nome = item.volume || item.volume === 0 ? `Vol. ${item.volume}` : item.titulo;
+  await salvarLote([{ ...item, ...m }], [{ ...item }], `✓ ${nome} salvo.`);
+  voltarFocoTabela(rolagemX);
+});
+
+// Enter num campo da tabela = salvar e descer para a mesma coluna da linha de baixo
+$("colecao").addEventListener("keydown", (e) => {
+  if (e.key !== "Enter") return;
+  const el = e.target.closest("input[data-tv]");
+  if (!el || el.type === "checkbox") return;
+  e.preventDefault();
+  const linhas = [...$("colecao").querySelectorAll("tr[data-tv-id]")];
+  const abaixo = linhas[linhas.indexOf(el.closest("tr")) + 1];
+  const destino = abaixo?.querySelector(`[data-tv="${el.dataset.tv}"]`);
+  if (destino) destino.focus(); else el.blur();
 });

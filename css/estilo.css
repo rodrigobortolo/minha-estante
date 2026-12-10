@@ -868,3 +868,38 @@ body.selecionando #aviso { bottom: calc(150px + env(safe-area-inset-bottom)); }
 .completude { display: grid; gap: 8px 24px; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); }
 .completude > div { display: grid; grid-template-columns: 110px 1fr 44px; align-items: center; gap: 10px; font-size: 14px; }
 .completude b { text-align: right; font-variant-numeric: tabular-nums; }
+
+/* ===== 34. Volumes em lista (tabela editável no painel da coleção) ===== */
+.vis-volumes { display: inline-flex; border: 1px solid var(--borda); border-radius: 8px; overflow: hidden; }
+.vis-volumes .btn-icone { border: 0; border-radius: 0; }
+.vis-volumes [aria-pressed="true"] { background: var(--acento); color: var(--no-acento); }
+.tv-rolar { overflow-x: auto; border: 1px solid var(--borda); border-radius: var(--raio); -webkit-overflow-scrolling: touch; }
+.tv { border-collapse: collapse; width: 100%; min-width: 1020px; font-size: .85rem; }
+.tv thead th { background: var(--acento); color: var(--no-acento); font-weight: 600; font-size: .78rem;
+  padding: 9px 6px; text-align: center; white-space: nowrap; position: sticky; top: 0; }
+.tv td, .tv tbody th { padding: 4px 6px; border-top: 1px solid var(--borda); vertical-align: middle; }
+.tv tbody tr:nth-child(even) { background: var(--papel-2); }
+.tv tbody th { text-align: left; font-weight: 600; white-space: nowrap; position: sticky; left: 0; z-index: 1; background: inherit; }
+.tv tbody tr:nth-child(odd) th { background: var(--papel); }
+.tv thead th:first-child { position: sticky; left: 0; z-index: 2; }
+.tv-vol { display: inline-flex; align-items: center; gap: 6px; }
+.tv-vol .link-filtro { font-weight: 600; }
+.tv-tag { font-size: .7rem; font-weight: 500; color: var(--suave); margin-left: 4px; }
+.tv-centro { text-align: center; }
+.tv input[type="checkbox"] { width: 17px; height: 17px; accent-color: var(--acento); cursor: pointer; }
+.tv input:not([type="checkbox"]), .tv select {
+  width: 100%; min-width: 0; font: inherit; color: var(--tinta); background: transparent;
+  border: 1px solid transparent; border-radius: 6px; padding: 5px 6px; }
+.tv input:not([type="checkbox"]):hover, .tv select:hover { border-color: var(--borda); }
+.tv input:not([type="checkbox"]):focus, .tv select:focus { outline: none; border-color: var(--acento); background: var(--papel); }
+.tv input::placeholder { color: var(--fraco); }
+.tv input[type="date"] { min-width: 125px; }
+.tv .tv-curto { width: 56px; text-align: center; }
+.tv .tv-preco { width: 82px; }
+.tv select { min-width: 70px; }
+.tv .tv-nota { min-width: 150px; }
+.tv-nao th, .tv-nao td { color: var(--suave); }
+.tv-falta th span { color: var(--suave); font-weight: 500; }
+.tv-falta-texto { color: var(--fraco); font-size: .8rem; font-style: italic; }
+.col-direita { display: inline-flex; align-items: center; gap: 8px; margin-left: auto; }
+.tv input[list] { min-width: 120px; }

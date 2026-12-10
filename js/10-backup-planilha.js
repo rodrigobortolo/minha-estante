@@ -74,6 +74,7 @@ const COLUNAS_CSV = [
   ["dataCompra", "Data da compra"], ["lojaCompra", "Loja"], ["valorEstimado", "Valor estimado"],
   ["estado", "Estado"], ["especial", "Edição especial"], ["numeracao", "Numeração"],
   ["situacaoSerie", "Situação da coleção"], ["periodicidade", "Periodicidade"],
+  ["vezesLido", "Vezes lido"], ["copias", "Cópias"], ["anotacao", "Minhas notas"],
 ];
 const NOMES_SITUACAO_SERIE = { FIXED: "Quantidade fixa", RELEASING: "Em publicação", FINISHED: "Terminada", HIATUS: "Em hiato", CANCELLED: "Cancelada" };
 const NOMES_STATUS = { tenho: "Tenho", lendo: "Lendo", lido: "Lido", desejo: "Lista de desejos", naotenho: "Não tenho" };
@@ -160,6 +161,8 @@ const SINONIMOS_CSV = {
   favorito: ["favorito", "fav", "favorite"], tags: ["tags", "etiquetas", "marcadores"],
   generos: ["generos", "genero", "genre", "genres", "categoria", "categorias"],
   obs: ["observacoes", "obs", "notas", "sinopse", "descricao", "comentarios"],
+  vezesLido: ["vezeslido", "releituras", "leituras"], copias: ["copias", "quantidade", "exemplares"],
+  anotacao: ["minhasnotas", "anotacao", "anotacoes", "notapessoal"],
 };
 
 // converte o texto de uma célula para o valor certo de cada campo
@@ -187,7 +190,7 @@ function converterCSV(campo, v) {
            : /desejo|lista|quero|wish/.test(n) ? "desejo" : "tenho";
     case "volume": if (/^0+$/.test(String(v).trim())) return 0;   // volume 0 existe (ex.: Jujutsu Kaisen 0)
       // segue igual aos outros números
-    case "totalSerie": case "ano": case "paginas": return numero(v) ? Math.round(numero(v)) : null;
+    case "totalSerie": case "ano": case "paginas": case "vezesLido": case "copias": return numero(v) ? Math.round(numero(v)) : null;
     case "preco": case "valorEstimado": return numero(v);
     case "estado": return Object.keys(NOMES_ESTADO).find(k => normalizar(NOMES_ESTADO[k]) === n || k === n) || null;
     case "situacaoSerie": return Object.keys(NOMES_SITUACAO_SERIE).find(k => normalizar(NOMES_SITUACAO_SERIE[k]) === n || normalizar(k) === n) || null;
@@ -316,14 +319,14 @@ async function importarLinhas(linhas, origemNome) {
    • a 1ª linha e o título congelados, e filtros no cabeçalho;
    • uma aba "Como usar" com as instruções.
 ------------------------------------------------------------------ */
-const LARGURAS_XLSX = { situacaoSerie: 16, periodicidade: 13, dataCompra: 12, lojaCompra: 16, valorEstimado: 12, estado: 11, especial: 22, numeracao: 11, id: 14, titulo: 42, tipo: 10, status: 15, serie: 28, volume: 8, totalSerie: 9, autor: 26,
+const LARGURAS_XLSX = { vezesLido: 8, copias: 7, anotacao: 30, situacaoSerie: 16, periodicidade: 13, dataCompra: 12, lojaCompra: 16, valorEstimado: 12, estado: 11, especial: 22, numeracao: 11, id: 14, titulo: 42, tipo: 10, status: 15, serie: 28, volume: 8, totalSerie: 9, autor: 26,
   editora: 20, ano: 7, paginas: 8, isbn: 16, nota: 6, preco: 10, dataLeitura: 12, favorito: 9, generos: 24, tags: 20, obs: 40 };
 
 function valorExcel(i, campo) {
   const v = i[campo];
   if (v === null || v === undefined || v === "") return null;
   if (campo === "volume" && Number(v) === 0) return 0;
-  if (["volume", "totalSerie", "ano", "paginas", "preco", "valorEstimado"].includes(campo)) return Number(v) || null;
+  if (["volume", "totalSerie", "ano", "paginas", "preco", "valorEstimado", "vezesLido", "copias"].includes(campo)) return Number(v) || null;
   if (campo === "nota") return v ? Number(v) : null;
   if (campo === "isbn") return String(v);             // texto: o Excel não estraga o número
   if (campo === "favorito") return v ? "sim" : null;

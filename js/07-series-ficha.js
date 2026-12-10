@@ -132,7 +132,10 @@ function abrirFicha(id, manterRolagem = false) {
     ["Valor estimado", i.valorEstimado ? reais.format(i.valorEstimado) : "", "valorEstimado"],
     ["Estado", NOMES_ESTADO[i.estado] || "", "estado"],
     ["Edição especial", [...(i.especial || []).map(e => NOMES_ESPECIAL[e] || e), i.numeracao && "nº " + i.numeracao].filter(Boolean).join(" · "), "especial"],
-    ["Adicionado em", i.criadoEm > 1e12 ? new Date(i.criadoEm).toLocaleDateString("pt-BR") : "", ""],
+    ["Leituras", i.vezesLido > 1 ? `${i.vezesLido} vezes` : "", "vezesLido"],
+    ["Cópias", i.copias > 1 ? `${i.copias} exemplares` : "", "copias"],
+    ["Minhas notas", i.anotacao || "", "anotacao"],
+        ["Adicionado em", i.criadoEm > 1e12 ? new Date(i.criadoEm).toLocaleDateString("pt-BR") : "", ""],
   ].filter(([, valor]) => valor);
   const origem = i.origem || {};
   // autor(es) e editora viram links que mostram os outros livros deles

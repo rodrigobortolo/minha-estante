@@ -88,6 +88,10 @@ o app consulta sem ela automaticamente.
 - **Números (v1.23)**: gasto por ano, quanto falta gastar para completar as coleções, pilha de leitura
   (quantos itens e páginas ainda não lidos), progresso de quem está "lendo", painel "Dados preenchidos",
   autores contados pelo 1º autor (sem tradutores) e painéis vazios escondidos
+- **Volumes em lista** (painel da coleção → botão ☰): cada volume numa linha para editar direto — tenho, lido,
+  lido em, vezes lido, nota, preço pago, condição, loja, adquirido em, cópias e minhas notas. Salva sozinho
+  (com Desfazer), Enter desce para o volume de baixo e marcar um volume que falta já o cadastra como Tenho.
+  O botão ▦ volta para as capas, e o app lembra a escolha
 - Backup (.json), CSV e atalhos de teclado (aperte `?`)
 
 ## Estrutura
