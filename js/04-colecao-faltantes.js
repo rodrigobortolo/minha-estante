@@ -653,6 +653,11 @@ $("colecao").addEventListener("change", async (e) => {
     });
   }
 
+  // textos, números e datas salvam quando você sai do campo (veja "focusout" abaixo)
+  if (el.tagName === "INPUT" && el.type !== "checkbox") return;
+  if (el.tagName === "SELECT") return salvarCelula(el);
+
+  // caixinhas Tenho / Lido: salvam na hora e redesenham (mudam a linha e o resumo)
   const item = itens.find(i => i.id === el.closest("tr").dataset.tvId);
   if (!item) return;
   const m = mudancasDaTabela(item, el.dataset.tv, el);
@@ -661,6 +666,49 @@ $("colecao").addEventListener("change", async (e) => {
   await salvarLote([{ ...item, ...m }], [{ ...item }], `✓ ${nome} salvo.`);
   voltarFocoTabela(rolagemX);
 });
+
+// saiu de um campo de texto, número ou data: salva (sem redesenhar a tabela,
+// para não apagar o que você já está digitando no campo seguinte)
+$("colecao").addEventListener("focusout", (e) => {
+  const el = e.target.closest?.("input[data-tv]");
+  if (el && el.type !== "checkbox") salvarCelula(el);
+});
+
+async function salvarCelula(el) {
+  const linha = el.closest("tr");
+  const pos = itens.findIndex(i => i.id === linha?.dataset.tvId);
+  if (pos < 0) return;
+  const item = itens[pos];
+  const m = mudancasDaTabela(item, el.dataset.tv, el);
+  if (!m || Object.entries(m).every(([k, v]) => (item[k] ?? "") === (v ?? ""))) return;
+  const novo = sanear({ ...item, ...m });
+  itens[pos] = novo;                        // atualiza já, antes de gravar (campos salvos em sequência)
+  await bd.salvar(novo);
+  desenhar();                               // a estante por trás do painel
+  document.dispatchEvent(new Event("itens-salvos"));
+
+  // ajusta só esta linha: caixinhas (se o status mudou) e o preço formatado
+  linha.querySelector('[data-tv="lido"]').checked = novo.status === "lido";
+  linha.querySelector('[data-tv="tenho"]').checked = !naoTem(novo);
+  linha.classList.toggle("tv-nao", naoTem(novo));
+  if (el.dataset.tv === "preco" && document.activeElement !== el)
+    el.value = novo.preco ? novo.preco.toFixed(2).replace(".", ",") : "";
+  if (m.status && m.status === "lido") {
+    const vezes = linha.querySelector('[data-tv="vezesLido"]');
+    if (vezes && document.activeElement !== vezes) vezes.value = novo.vezesLido || 1;
+  }
+
+  const nome = item.volume || item.volume === 0 ? `Vol. ${item.volume}` : item.titulo;
+  avisar(`✓ ${nome} salvo.`, {
+    texto: "Desfazer",
+    acao: async () => {
+      await bd.salvar(item);
+      await recarregar();
+      document.dispatchEvent(new Event("itens-salvos"));
+      avisar("Desfeito.");
+    },
+  });
+}
 
 // Enter num campo da tabela = salvar e descer para a mesma coluna da linha de baixo
 $("colecao").addEventListener("keydown", (e) => {

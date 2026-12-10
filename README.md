@@ -90,7 +90,7 @@ o app consulta sem ela automaticamente.
   autores contados pelo 1º autor (sem tradutores) e painéis vazios escondidos
 - **Volumes em lista** (painel da coleção → botão ☰): cada volume numa linha para editar direto — tenho, lido,
   lido em, vezes lido, nota, preço pago, condição, loja, adquirido em, cópias e minhas notas. Salva sozinho
-  (com Desfazer), Enter desce para o volume de baixo e marcar um volume que falta já o cadastra como Tenho.
+  quando você sai do campo, sem redesenhar a tabela (com Desfazer), Enter desce para o volume de baixo e marcar um volume que falta já o cadastra como Tenho.
   O botão ▦ volta para as capas, e o app lembra a escolha
 - **Busca** ignora acentos e a ordem das palavras ("historia universo" acha "A História do Universo Marvel");
   quem bate no título, série ou autor aparece antes de quem bate só na sinopse
