@@ -99,6 +99,9 @@ o app consulta sem ela automaticamente.
   Filtro "📚 Tudo que tenho" junta Tenho, Lendo e Lido
 - **Ordenar por data da compra** (mais recentes primeiro; o card mostra 🛒 data · loja) e colunas
   "Comprado em" e "Loja" na visão Tabela (itens sem data ficam sempre no fim)
+- **Nuvem mais segura**: as gravações vão para o Supabase uma de cada vez, na ordem em que foram feitas;
+  a sincronização espera as gravações em andamento e nunca troca o que você acabou de gravar por uma versão
+  mais velha da nuvem; o texto que você está digitando na lista de volumes não se perde quando o painel atualiza
 - Backup (.json), CSV e atalhos de teclado (aperte `?`)
 
 ## Estrutura

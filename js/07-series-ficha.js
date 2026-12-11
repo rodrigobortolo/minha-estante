@@ -432,5 +432,18 @@ async function recarregar() {
   itens = (await bd.listar()).map(sanear);
   desenhar();
   // se o painel da coleção estiver aberto, atualiza ele também
-  if ($("colecao").open && colecaoAtual) abrirColecao(colecaoAtual, true);
+  if ($("colecao").open && colecaoAtual) {
+    // se você estiver digitando na lista de volumes, guarda o texto para não perder
+    const ativo = document.activeElement;
+    const digitando = ativo?.matches?.('#colecao input[data-tv]:not([type="checkbox"])')
+      ? { id: ativo.closest("tr")?.dataset.tvId, campo: ativo.dataset.tv, valor: ativo.value } : null;
+    const rolagemX = $("colecao").querySelector(".tv-rolar")?.scrollLeft || 0;
+    abrirColecao(colecaoAtual, true);
+    const caixa = $("colecao").querySelector(".tv-rolar");
+    if (caixa) caixa.scrollLeft = rolagemX;
+    if (digitando) {
+      const el = $("colecao").querySelector(`tr[data-tv-id="${CSS.escape(digitando.id)}"] [data-tv="${digitando.campo}"]`);
+      if (el) { el.value = digitando.valor; el.focus({ preventScroll: true }); }
+    }
+  }
 }

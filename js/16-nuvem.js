@@ -88,14 +88,43 @@ async function enviarPendentes() {
   return true;
 }
 
-// Deixa a cópia do aparelho igual à nuvem (só grava o que mudou)
+/* ---- Fila de envio ----
+   Cada gravação vai para a nuvem UMA DE CADA VEZ, na ordem em que foi feita.
+   (Antes, duas gravações seguidas do mesmo volume — data e depois preço —
+   podiam chegar invertidas e a nuvem ficava com a versão sem o preço.) */
+let filaNuvem = Promise.resolve();
+function naFila(tarefa) {
+  const vez = filaNuvem.then(tarefa, tarefa);
+  filaNuvem = vez.catch(() => {});
+  return vez;
+}
+// o que foi gravado NESTE aparelho nesta sessão: { id → atualizadoEm }
+const gravadosAqui = new Map();
+
+// Deixa a cópia do aparelho igual à nuvem (só grava o que mudou).
+// Exceção: se você gravou o item aqui depois da versão que veio da nuvem
+// (a busca começou antes da sua gravação chegar lá), fica a SUA versão.
 async function espelharLocal(listaNuvem) {
   const locais = new Map((await bdLocal.listar()).map(i => [i.id, i]));
   const naNuvem = new Set(listaNuvem.map(i => i.id));
+  const final = [];
   for (const item of listaNuvem) {
-    if (JSON.stringify(locais.get(item.id)) !== JSON.stringify(item)) await bdLocal.salvar(item);
+    const local = locais.get(item.id);
+    const minha = gravadosAqui.get(item.id);
+    if (local && minha && minha > (item.atualizadoEm || 0) && (local.atualizadoEm || 0) >= minha) {
+      final.push(local);
+      adicionarPendente(local.id);                       // garante que a nuvem receba
+      continue;
+    }
+    if (JSON.stringify(local) !== JSON.stringify(item)) await bdLocal.salvar(item);
+    final.push(item);
   }
-  for (const id of locais.keys()) if (!naNuvem.has(id)) await bdLocal.apagar(id);
+  for (const [id, local] of locais) {
+    if (naNuvem.has(id)) continue;
+    if (gravadosAqui.has(id)) { final.push(local); adicionarPendente(id); }   // criado aqui agora há pouco
+    else await bdLocal.apagar(id);
+  }
+  return final;
 }
 
 /* ---- O banco "nuvem": mesma interface dos outros ---- */
@@ -104,9 +133,10 @@ const bancoNuvem = {
   async listar() {
     try {
       mudarEstado("sincronizando");
-      await enviarPendentes();
-      const lista = await buscarTudoNaNuvem();
-      await espelharLocal(lista);
+      await filaNuvem;                                   // espera as gravações em andamento
+      await naFila(enviarPendentes);
+      const lista = await espelharLocal(await buscarTudoNaNuvem());
+      if (lerPendentes().length) naFila(enviarPendentes).catch(() => {});
       ultimaSincronizacao = Date.now();
       mudarEstado("ok");
       return lista;
@@ -117,15 +147,21 @@ const bancoNuvem = {
     }
   },
   async salvar(item) {
-    item = { ...item, atualizadoEm: Date.now() };
+    item = { ...item, atualizadoEm: Math.max(Date.now(), (gravadosAqui.get(item.id) || 0) + 1) };
+    gravadosAqui.set(item.id, item.atualizadoEm);
     await bdLocal.salvar(item);                    // primeiro no aparelho (rápido)
-    try { await enviarItens([item]); }
-    catch { adicionarPendente(item.id); mudarEstado(navigator.onLine ? "erro" : "offline"); }
+    await naFila(async () => {
+      try { await enviarItens([item]); }
+      catch { adicionarPendente(item.id); mudarEstado(navigator.onLine ? "erro" : "offline"); }
+    });
   },
   async apagar(id) {
+    gravadosAqui.delete(id);
     await bdLocal.apagar(id);
-    try { await apagarNaNuvem([id]); }
-    catch { adicionarPendente(id, true); mudarEstado(navigator.onLine ? "erro" : "offline"); }
+    await naFila(async () => {
+      try { await apagarNaNuvem([id]); }
+      catch { adicionarPendente(id, true); mudarEstado(navigator.onLine ? "erro" : "offline"); }
+    });
   },
 };
 
