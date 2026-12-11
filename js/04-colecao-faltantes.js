@@ -17,11 +17,10 @@ function cardVolume(i) {
     <button type="button" class="vol-card ${marcado ? "marcado" : ""}" data-vol-abrir="${i.id}"
       ${marcandoVolumes && num ? `data-num="${num}"` : ""} title="${escapar(i.titulo)}">
       <div class="vol-capa t-${i.tipo} ${semTer}">${escapar(num || principal)}
-        ${i.capa ? `<img src="${escapar(i.capa)}" alt="" loading="lazy" onerror="this.remove()">` : ""}</div>
+        ${i.capa ? `<img src="${escapar(i.capa)}" alt="" loading="lazy" onerror="this.remove()">` : ""}
+        ${marcandoVolumes ? "" : seloStatus(i)}</div>
       ${marcandoVolumes && num ? `<span class="marca-vol" aria-hidden="true">✓</span>` : ""}
-      ${faixaStatus(i)}
-      <span class="vol-num">${num ? "Vol. " + num : escapar(principal)}</span>
-      <span class="vol-status">${{ tenho: "Tenho", lendo: "Lendo", lido: "Lido", desejo: "Desejo", naotenho: "Não tenho" }[i.status] || ""}${i.favorito ? " ♥" : ""}</span>
+      <span class="vol-num">${num ? "Vol. " + num : escapar(principal)}${i.favorito ? ' <span class="vol-fav" title="Favorito">♥</span>' : ""}</span>
     </button>`;
 }
 

@@ -109,6 +109,8 @@ o app consulta sem ela automaticamente.
 - **Números**: gasto do ano comparado ao anterior, média por mês, compras (mesma data + loja), maior e última compra,
   tabela de lojas (itens, total, média por item), preço médio por tipo, compras mais caras, volume mais caro e mais
   barato por coleção e "Quanto já li" por tipo
+- **Selo de status na capa** (Estante e dentro da coleção): ✓ lido, livro aberto + % lendo, marcador lista de desejos,
+  🚫 não tenho; nas coleções, troféu (completa), calendário (em dia) ou "−N" (faltam N). "Tenho" fica sem selo
 - Backup (.json), CSV e atalhos de teclado (aperte `?`)
 
 ## Estrutura

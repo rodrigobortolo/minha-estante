@@ -109,14 +109,12 @@ function cardColecao(s) {
     <article class="card colecao-card" data-colecao="${escapar(s.chave)}" tabindex="0"
       aria-label="Coleção ${escapar(s.nome)}: ${s.tenho.length} de ${s.total || "?"} volumes">
       <div class="capa t-${s.tipo} ${s.capaSemTer ? "sem-ter" : ""}">${capa}
-        <span class="pilha">${s.tenho.length}/${s.total || "?"}</span>
+        ${seloColecao(s)}
+        <span class="pilha" title="${s.tenho.length} de ${s.total || "?"} volumes">${s.tenho.length}/${s.total || "?"}</span>
       </div>
-      <div class="progresso-col" title="${s.tenho.length} de ${s.total} volumes adquiridos"><i style="width:${pct}%"></i></div>
       <div class="info">
         <h3>${escapar(s.nome)}</h3>
-        <div class="meta">${s.faltam.length
-          ? `${s.tenho.length} de ${s.total} · <span class="falta-txt">${s.faltam.length === 1 ? "falta 1" : "faltam " + s.faltam.length}</span>`
-          : `<span class="completa">${s.tenho.length} de ${s.total || s.tenho.length} · ${s.emDia ? "em dia" : "completa"}</span>`}</div>
+        <div class="meta">${escapar(primeiroAutor((s.itens.find(i => i.autor) || {}).autor) || (s.itens.find(i => i.editora) || {}).editora || "")}</div>
       </div>
     </article>`;
 }
@@ -130,6 +128,45 @@ function faixaStatus(i) {
     estilo = `style="background:linear-gradient(to right, var(--lendo) ${pct}%, var(--borda) ${pct}%)"`;
   }
   return `<div class="faixa-status s-${i.status}" ${estilo} title="${STATUS[i.status] || ""}"></div>`;
+}
+
+/* ---- Selo de status no canto da capa ----
+   Lido ✓ · Lendo (livro + %) · Lista de desejos (marcador) · Não tenho (proibido).
+   "Tenho" é o normal da estante: sem selo. Coleções: troféu (completa),
+   calendário (em dia) ou "−N" (faltam N volumes). */
+const ICONES_SELO = {
+  lido: '<path d="M5 12l5 5L20 7"/>',
+  lendo: '<path d="M3 19a9 9 0 0 1 9 0a9 9 0 0 1 9 0M3 6a9 9 0 0 1 9 0a9 9 0 0 1 9 0M3 6v13M12 6v13M21 6v13"/>',
+  desejo: '<path d="M18 7v14l-6-4-6 4V7a4 4 0 0 1 4-4h4a4 4 0 0 1 4 4z"/>',
+  naotenho: '<circle cx="12" cy="12" r="9"/><path d="M5.7 5.7l12.6 12.6"/>',
+  completa: '<path d="M8 21h8M12 17v4M7 4h10v7a5 5 0 0 1-10 0zM7 6H4a3 3 0 0 0 3 4M17 6h3a3 3 0 0 1-3 4"/>',
+  emdia: '<rect x="4" y="5" width="16" height="16" rx="2"/><path d="M16 3v4M8 3v4M4 11h16M9 16l2 2 4-4"/>',
+};
+const NOMES_SELO = { lido: "Lido", lendo: "Lendo", desejo: "Lista de desejos", naotenho: "Não tenho", completa: "Coleção completa", emdia: "Em dia (ainda saem volumes)" };
+function seloIcone(tipo, extra = "") {
+  const nome = NOMES_SELO[tipo] + extra;
+  return `<span class="selo-status s-${tipo}" title="${nome}" role="img" aria-label="${nome}">
+    <svg viewBox="0 0 24 24" aria-hidden="true">${ICONES_SELO[tipo]}</svg></span>`;
+}
+function seloStatus(i) {
+  if (!ICONES_SELO[i.status]) return "";                     // "tenho": sem selo
+  let extra = "";
+  if (i.status === "lido" && i.nota) extra = " · " + "★".repeat(i.nota);
+  let pct = "";
+  if (i.status === "lendo" && i.paginas) {
+    const p = Math.min(100, Math.round((i.paginaAtual || 0) / i.paginas * 100));
+    pct = `<span class="selo-pct" title="Lendo: página ${i.paginaAtual || 0} de ${i.paginas}">${p}%</span>`;
+    extra = ` · ${p}%`;
+  }
+  return seloIcone(i.status, extra) + pct;
+}
+function seloColecao(s) {
+  if (!s.total) return "";
+  if (s.faltam.length) {
+    const nome = s.faltam.length === 1 ? "Falta 1 volume" : `Faltam ${s.faltam.length} volumes`;
+    return `<span class="selo-status s-faltam" title="${nome}" role="img" aria-label="${nome}">−${s.faltam.length}</span>`;
+  }
+  return seloIcone(s.emDia ? "emdia" : "completa");
 }
 
 // "Eiichiro Oda, Luiza Marcondes, Beatriz Poszar" → "Eiichiro Oda"
@@ -167,6 +204,7 @@ function cardItem(i) {
         ${selecionando ? `aria-pressed="${selecionados.has(i.id)}"` : ""}>
         <div class="capa t-${i.tipo} ${naoTem(i) ? "sem-ter" : ""}">
           ${i.volume ? `<span class="selo-vol">#${escapar(i.volume)}</span>` : ""}${capa}
+          ${seloStatus(i)}
           ${selecionando ? `<span class="marca-sel" aria-hidden="true">✓</span>` : ""}
           <button class="fav ${i.favorito ? "on" : ""}" data-fav="${i.id}"
             aria-label="${i.favorito ? "Tirar dos favoritos" : "Marcar como favorito"}" aria-pressed="${!!i.favorito}">♥</button>
@@ -175,11 +213,10 @@ function cardItem(i) {
             <button data-apagar="${i.id}" title="Excluir" aria-label="Excluir">🗑</button>
           </div>
         </div>
-        ${faixaStatus(i)}
         <div class="info">
           <h3 title="${escapar(i.titulo)}">${escapar(principal)}${i.volume && !/\d\s*$/.test(principal) ? " " + i.volume : ""}</h3>
           <div class="meta">${escapar(primeiroAutor(i.autor) || i.editora || "")}</div>
-          ${textoStatusCard(i)}
+          ${$("ordem").value === "compra" && i.dataCompra ? textoStatusCard(i) : ""}
         </div>
       </article>`;
 }
