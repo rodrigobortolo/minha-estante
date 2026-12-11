@@ -11,7 +11,7 @@ function dadosRetrospectiva(ano) {
   const series = calcularSeries();
   const maior = [...series].sort((a, b) => b.itens.length - a.itens.length)[0];
   const completas = series.filter(s => s.completa && s.itens.some(i => i.totalSerie));
-  const comprasAno = itens.filter(i => i.preco > 0 && (i.dataCompra ? i.dataCompra.startsWith(String(ano)) : doAno(i.criadoEm)));
+  const comprasAno = itens.filter(i => i.preco > 0 && !i.ganhei && (i.dataCompra ? i.dataCompra.startsWith(String(ano)) : doAno(i.criadoEm)));
   const editora = contar(itens.map(i => (i.editora || "").trim()))[0];
   const autor = contar(itens.flatMap(i => (i.autor || "").split(",").map(a => a.trim())))[0];
   const antigo = itens.filter(i => i.ano > 1800).sort((a, b) => a.ano - b.ano)[0];

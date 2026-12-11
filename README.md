@@ -102,6 +102,13 @@ o app consulta sem ela automaticamente.
 - **Nuvem mais segura**: as gravações vão para o Supabase uma de cada vez, na ordem em que foram feitas;
   a sincronização espera as gravações em andamento e nunca troca o que você acabou de gravar por uma versão
   mais velha da nuvem; o texto que você está digitando na lista de volumes não se perde quando o painel atualiza
+- **🎁 Ganhei de presente** (lista de volumes, item, lote e Excel): o item não entra nos gastos; o preço, se houver,
+  vira o valor do presente. Painel "Presentes" em Números e filtro "Ganhei de presente"
+- **Tabela da Estante** com linhas baixas: textos em até 2 linhas, só o 1º autor (+N) e colunas sem dados escondidas
+- **Sinopse da coleção**: mostra de qual volume veio e pode ser escrita/editada no painel (✏️ Editar sinopse)
+- **Números**: gasto do ano comparado ao anterior, média por mês, compras (mesma data + loja), maior e última compra,
+  tabela de lojas (itens, total, média por item), preço médio por tipo, compras mais caras, volume mais caro e mais
+  barato por coleção e "Quanto já li" por tipo
 - Backup (.json), CSV e atalhos de teclado (aperte `?`)
 
 ## Estrutura

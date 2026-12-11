@@ -102,6 +102,7 @@ formLote.addEventListener("submit", async (e) => {
       const preco = Number(d.preco.value);
       mudar("preco", d.dividirPreco.checked ? Math.round(preco / quantos * 100) / 100 : preco);
     }
+    if (d.ganhei.value) mudar("ganhei", d.ganhei.value === "sim");
     if (d.dataCompra.value) mudar("dataCompra", d.dataCompra.value);
     if (d.lojaCompra.value.trim()) mudar("lojaCompra", d.lojaCompra.value.trim());
     if (d.estado.value) mudar("estado", d.estado.value);

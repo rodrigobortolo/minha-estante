@@ -11,17 +11,23 @@ function casaFiltroExtra(i) {
     return (i.autor || "").split(",").some(a => a.trim().toLowerCase() === v);
   if (filtroExtra.campo === "editora") return (i.editora || "").trim().toLowerCase() === v;
   if (filtroExtra.campo === "mes") return i.status === "lido" && (i.dataLeitura || "").startsWith(filtroExtra.valor);
-  if (filtroExtra.campo === "sempreco") return !(i.preco > 0);
+  if (filtroExtra.campo === "sempreco") return !(i.preco > 0) && !i.ganhei;
+  if (filtroExtra.campo === "ganhei") return Boolean(i.ganhei);
   if (filtroExtra.campo === "compra") return (i.dataCompra || "").startsWith(filtroExtra.valor);
   if (filtroExtra.campo === "especial") return (i.especial || []).includes(filtroExtra.valor);
   if (filtroExtra.campo === "estado") return i.estado === filtroExtra.valor;
+  if (filtroExtra.campo === "loja") return normalizar((i.lojaCompra || "").trim() || "(sem loja)") === normalizar(filtroExtra.valor) && !i.ganhei;
   return true;
 }
 function rotuloFiltroExtra() {
   const { campo, valor } = filtroExtra;
   if (campo === "semcapa") return "Sem capa";
   if (campo === "sempreco") return "Sem preço";
-  if (campo === "compra") return `Comprados em ${MESES[Number(valor.slice(5, 7)) - 1]}/${valor.slice(0, 4)}`;
+  if (campo === "ganhei") return "🎁 Ganhei de presente";
+  if (campo === "compra") return valor.length === 4 ? `Comprados em ${valor}`
+    : valor.length === 10 ? `Comprados em ${valor.split("-").reverse().join("/")}`
+    : `Comprados em ${MESES[Number(valor.slice(5, 7)) - 1]}/${valor.slice(0, 4)}`;
+  if (campo === "loja") return `Loja: ${valor}`;
   if (campo === "especial") return NOMES_ESPECIAL[valor] || valor;
   if (campo === "estado") return `Estado: ${NOMES_ESTADO[valor] || valor}`;
   if (campo === "mes") return `Lidos em ${MESES[Number(valor.slice(5, 7)) - 1]}/${valor.slice(0, 4)}`;

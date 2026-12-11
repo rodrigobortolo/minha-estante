@@ -74,7 +74,7 @@ const COLUNAS_CSV = [
   ["dataCompra", "Data da compra"], ["lojaCompra", "Loja"], ["valorEstimado", "Valor estimado"],
   ["estado", "Estado"], ["especial", "Edição especial"], ["numeracao", "Numeração"],
   ["situacaoSerie", "Situação da coleção"], ["periodicidade", "Periodicidade"],
-  ["vezesLido", "Vezes lido"], ["copias", "Cópias"], ["anotacao", "Minhas notas"],
+  ["vezesLido", "Vezes lido"], ["copias", "Cópias"], ["anotacao", "Minhas notas"], ["ganhei", "Ganhei (presente)"],
 ];
 const NOMES_SITUACAO_SERIE = { FIXED: "Quantidade fixa", RELEASING: "Em publicação", FINISHED: "Terminada", HIATUS: "Em hiato", CANCELLED: "Cancelada" };
 const NOMES_STATUS = { tenho: "Tenho", lendo: "Lendo", lido: "Lido", desejo: "Lista de desejos", naotenho: "Não tenho" };
@@ -84,7 +84,7 @@ function valorCSV(i, campo) {
   if (v === null || v === undefined || v === "") return "";
   if (campo === "tipo") return TIPOS[v] || v;
   if (campo === "status") return NOMES_STATUS[v] || v;
-  if (campo === "favorito") return v ? "sim" : "";
+  if (campo === "favorito" || campo === "ganhei") return v ? "sim" : "";
   if (campo === "tags" || campo === "generos") return (v || []).join(", ");
   if (campo === "preco" || campo === "valorEstimado") return Number(v).toFixed(2).replace(".", ",");
   if (campo === "estado") return NOMES_ESTADO[v] || v;
@@ -163,6 +163,7 @@ const SINONIMOS_CSV = {
   obs: ["observacoes", "obs", "notas", "sinopse", "descricao", "comentarios"],
   vezesLido: ["vezeslido", "releituras", "leituras"], copias: ["copias", "quantidade", "exemplares"],
   anotacao: ["minhasnotas", "anotacao", "anotacoes", "notapessoal"],
+  ganhei: ["ganhei", "ganheipresente", "presente", "ganho"],
 };
 
 // converte o texto de uma célula para o valor certo de cada campo
@@ -209,6 +210,7 @@ function converterCSV(campo, v) {
       return /^\d{4}-\d{2}-\d{2}/.test(v) ? v.slice(0, 10) : null;
     }
     case "favorito": return /^(sim|s|x|1|true|yes|y)$/.test(n) || v.includes("♥");
+    case "ganhei": return /^(sim|s|x|1|true|yes|y)$/.test(n) || v.includes("🎁");
     case "tags": case "generos": return v.split(/[,|]/).map(t => t.trim()).filter(Boolean);
     case "isbn": return v.replace(/[^0-9Xx]/g, "").toUpperCase() || null;
     default: return v;
@@ -240,7 +242,7 @@ async function importarLinhas(linhas, origemNome) {
   const idsUsados = new Set();
   const novos = [], antigos = [], atualizados = [];
   let repetidos = 0, semTitulo = 0, semMudanca = 0;
-  const vazioCampo = { tags: [], generos: [], especial: [], favorito: false, nota: 0 };
+  const vazioCampo = { tags: [], generos: [], especial: [], favorito: false, ganhei: false, nota: 0 };
   const jaExiste = (it) => [...itens, ...novos].some(x =>
     (it.isbn && isbnPadrao(x.isbn) === isbnPadrao(it.isbn)) ||
     (normalizar(x.titulo) === normalizar(it.titulo) && (x.volume || 0) === (it.volume || 0)));
@@ -329,7 +331,7 @@ function valorExcel(i, campo) {
   if (["volume", "totalSerie", "ano", "paginas", "preco", "valorEstimado", "vezesLido", "copias"].includes(campo)) return Number(v) || null;
   if (campo === "nota") return v ? Number(v) : null;
   if (campo === "isbn") return String(v);             // texto: o Excel não estraga o número
-  if (campo === "favorito") return v ? "sim" : null;
+  if (campo === "favorito" || campo === "ganhei") return v ? "sim" : null;
   return valorCSV(i, campo) || null;
 }
 
@@ -367,6 +369,7 @@ async function exportarExcel(lista = itens, nome = `minha-estante-${hojeISO()}.x
     tipo: '"HQ,Mangá,Revista,Livro"',
     status: '"Tenho,Lendo,Lido,Lista de desejos,Não tenho"',
     favorito: '"sim,não"',
+    ganhei: '"sim,não"',
     estado: '"Lacrado,Novo,Ótimo,Bom,Regular,Danificado"',
     situacaoSerie: '"Quantidade fixa,Em publicação,Terminada,Em hiato,Cancelada"',
     periodicidade: '"Mensal,Bimestral,Trimestral,Quadrimestral,Semestral,Anual,Irregular"',

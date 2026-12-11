@@ -904,3 +904,47 @@ body.selecionando #aviso { bottom: calc(150px + env(safe-area-inset-bottom)); }
 .col-direita { display: inline-flex; align-items: center; gap: 8px; margin-left: auto; }
 .tv input[list] { min-width: 120px; }
 .info .status.tenho { color: var(--fraco); }
+
+/* ===== 35. Tabela da estante: linhas do tamanho da capa ===== */
+.tabela-caixa td .cel { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2;
+  overflow: hidden; line-height: 1.3; overflow-wrap: break-word; }
+.tabela-caixa td .mini { width: 34px; }
+.tabela-caixa td { padding: 6px 8px; }
+.tabela-caixa th { padding: 8px; }
+.tabela-caixa .t-titulo { min-width: 170px; max-width: 280px; }
+.tabela-caixa .t-serie { min-width: 120px; max-width: 200px; }
+.tabela-caixa .t-autor { min-width: 110px; max-width: 160px; }
+.tabela-caixa .t-editora { max-width: 140px; }
+.tabela-caixa .t-loja { min-width: 96px; max-width: 150px; }
+.tabela-caixa .t-curto { white-space: nowrap; }
+.tabela-caixa .mais { color: var(--suave); font-size: .8em; white-space: nowrap; }
+@media (max-width: 700px) {
+  .stack td .cel { display: inline; -webkit-line-clamp: unset; }
+  .stack .t-titulo, .stack .t-serie, .stack .t-autor, .stack .t-editora, .stack .t-loja { max-width: none; min-width: 0; }
+}
+
+/* ===== 36. Números: compras, lojas, presentes ===== */
+.numeros-mini { margin: 10px 0 14px; }
+.numeros-mini .numero b { font-size: 1.35rem; }
+button.numero { font: inherit; color: inherit; text-align: inherit; cursor: pointer; background: none; border: 0; padding: 0; }
+button.numero:hover b, button.numero:focus-visible b { color: var(--acento); text-decoration: underline; }
+.numero .sobe, .numero .desce { font-weight: 600; color: var(--tinta); }
+.tabela-lojas { overflow-x: auto; }
+.tabela-lojas table { font-size: 14px; }
+.tabela-lojas th { background: transparent; color: var(--suave); font-size: 12px; }
+.tabela-lojas td, .tabela-lojas th { padding: 6px 8px; }
+.tabela-lojas tbody tr { cursor: pointer; }
+.tabela-lojas .barra-celula { width: 30%; min-width: 80px; }
+.tabela-lojas .trilho { display: block; height: 8px; border-radius: 4px; background: var(--papel-2); overflow: hidden; }
+.tabela-lojas .trilho i { display: block; height: 100%; background: var(--acento); border-radius: 4px; }
+.form .ganhei small { color: var(--suave); }
+.sinopse-origem { margin: -4px 0 10px; font-size: 12px; color: var(--suave); }
+.sinopse-origem .link-filtro { font-size: 12px; }
+.col-sinopse { flex-direction: column; align-items: stretch; }
+.col-sinopse label { display: flex; flex-direction: column; gap: 6px; }
+.col-sinopse textarea { width: 100%; font: inherit; padding: 8px 10px; border: 1px solid var(--borda); border-radius: 8px; background: var(--papel); color: var(--tinta); resize: vertical; }
+.col-sinopse-botoes { display: flex; gap: 8px; flex-wrap: wrap; }
+.painel:not(.largo) .valiosos { grid-template-columns: minmax(0, 1fr); }
+.valioso { min-width: 0; width: 100%; }
+.valioso span { min-width: 0; flex: 1; }
+.tabela-lojas th.num { text-align: right; }

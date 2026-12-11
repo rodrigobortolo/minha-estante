@@ -17,6 +17,18 @@ const COLUNAS = [
   ["loja",    "Loja",     i => (i.lojaCompra || "").toLowerCase()],
 ];
 
+// texto de célula com no máximo 2 linhas (o texto completo aparece ao passar o mouse)
+function celulaTabela(texto, tag = "span") {
+  const t = escapar(texto);
+  return `<${tag} class="cel" title="${t}">${t}</${tag}>`;
+}
+// autor: só o primeiro e "+N" (a CBL costuma listar tradutores, coloristas…)
+function celulaAutor(autor) {
+  const nomes = String(autor || "").split(",").map(s => s.trim()).filter(Boolean);
+  if (!nomes.length) return "";
+  return `<span class="cel" title="${escapar(nomes.join(", "))}">${escapar(nomes[0])}${nomes.length > 1 ? ` <small class="mais">+${nomes.length - 1}</small>` : ""}</span>`;
+}
+
 function desenharTabela() {
   let lista = itensVisiveis();
   if (lista.length === 0) return desenharGrade();      // reaproveita as mensagens de vazio
@@ -31,34 +43,44 @@ function desenharTabela() {
     });
   }
   const seta = (c) => c === colOrdem ? (colAsc ? " ▲" : " ▼") : "";
-  const total = lista.reduce((soma, i) => soma + (i.preco || 0), 0);
+  const total = lista.reduce((soma, i) => soma + (i.ganhei ? 0 : i.preco || 0), 0);
+
+  const dataBRt = (iso) => iso ? new Date(iso + "T12:00").toLocaleDateString("pt-BR") : "";
+  // cada coluna: [classe da célula, conteúdo]
+  const CELULAS = {
+    titulo:  i => ["t-titulo", celulaTabela(`${i.favorito ? "♥ " : ""}${i.titulo}`, "b")],
+    tipo:    i => ["t-curto", TIPOS[i.tipo]],
+    serie:   i => ["t-serie", i.serie ? celulaTabela(i.serie + (i.volume ? " #" + i.volume : "")) : ""],
+    autor:   i => ["t-autor", celulaAutor(i.autor)],
+    editora: i => ["t-editora", i.editora ? celulaTabela(i.editora) : ""],
+    ano:     i => ["num", i.ano || ""],
+    status:  i => ["t-curto", STATUS[i.status] || ""],
+    nota:    i => ["estrelas", i.nota ? "★".repeat(i.nota) : ""],
+    preco:   i => ["num", i.ganhei ? `<span title="Ganhei de presente">🎁${i.preco ? " " + reais.format(i.preco) : ""}</span>` : i.preco ? reais.format(i.preco) : ""],
+    leitura: i => ["num", dataBRt(i.dataLeitura)],
+    compra:  i => ["num", dataBRt(i.dataCompra)],
+    loja:    i => ["t-loja", i.ganhei ? celulaTabela("🎁 " + (i.lojaCompra || "Presente")) : i.lojaCompra ? celulaTabela(i.lojaCompra) : ""],
+  };
+  // colunas sem nenhum dado nos itens listados ficam escondidas (sobra espaço para as outras)
+  const opcionais = ["ano", "nota", "preco", "leitura", "compra", "loja", "autor", "editora", "serie"];
+  const colunas = COLUNAS.filter(([c]) => !opcionais.includes(c) || c === colOrdem || lista.some(i => CELULAS[c](i)[1] !== ""));
+  const escondidas = COLUNAS.filter(c => !colunas.includes(c)).map(c => c[1]);
 
   $("grade").innerHTML = `
     <div class="tabela-caixa">
       <table class="stack">
-        <thead><tr><th></th>${COLUNAS.map(([c, nome]) =>
+        <thead><tr><th></th>${colunas.map(([c, nome]) =>
           `<th><button data-col="${c}">${nome}${seta(c)}</button></th>`).join("")}</tr></thead>
         <tbody>${lista.map(i => `
           <tr data-abrir="${i.id}" tabindex="0" class="${selecionados.has(i.id) ? "selecionado" : ""}">
             <td>${i.capa ? `<img class="mini" src="${escapar(i.capa)}" alt="" loading="lazy" onerror="this.remove()">` : ""}</td>
-            <td data-l="Título"><b>${i.favorito ? "♥ " : ""}${escapar(i.titulo)}</b>
-              ${(i.tags || []).length ? `<div class="tags">${i.tags.map(t => `<span class="tag" data-tag="${escapar(t)}">${escapar(t)}</span>`).join("")}</div>` : ""}</td>
-            <td data-l="Tipo">${TIPOS[i.tipo]}</td>
-            <td data-l="Série">${i.serie ? escapar(i.serie) + (i.volume ? " #" + i.volume : "") : ""}</td>
-            <td data-l="Autor">${escapar(i.autor || "")}</td>
-            <td data-l="Editora">${escapar(i.editora || "")}</td>
-            <td data-l="Ano" class="num">${i.ano || ""}</td>
-            <td data-l="Status">${STATUS[i.status] || ""}</td>
-            <td data-l="Nota" class="estrelas">${i.nota ? "★".repeat(i.nota) : ""}</td>
-            <td data-l="Preço" class="num">${i.preco ? reais.format(i.preco) : ""}</td>
-            <td data-l="Lido em" class="num">${i.dataLeitura ? new Date(i.dataLeitura + "T12:00").toLocaleDateString("pt-BR") : ""}</td>
-            <td data-l="Comprado em" class="num">${i.dataCompra ? new Date(i.dataCompra + "T12:00").toLocaleDateString("pt-BR") : ""}</td>
-            <td data-l="Loja">${escapar(i.lojaCompra || "")}</td>
+            ${colunas.map(([c, nome]) => { const [classe, html] = CELULAS[c](i); return `<td data-l="${nome}" class="${classe}">${html}</td>`; }).join("")}
           </tr>`).join("")}
         </tbody>
       </table>
     </div>
-    <p class="dica">${lista.length} itens · total pago: <b>${reais.format(total)}</b> · clique no cabeçalho para ordenar e na linha para abrir.</p>`;
+    <p class="dica">${lista.length} itens · total pago: <b>${reais.format(total)}</b> · clique no cabeçalho para ordenar e na linha para abrir.
+      ${escondidas.length ? `<br>Colunas sem dados nesta lista (escondidas): ${escondidas.join(", ")}.` : ""}</p>`;
 }
 
 /* -----------------------------------------------------------------
@@ -147,7 +169,9 @@ function desenharStats() {
     ...base.filter(i => i.dataCompra).map(i => Number(i.dataCompra.slice(0, 4)))])].sort((a, b) => b - a);
 
   // ---------- gastos ----------
-  const comPreco = base.filter(i => i.preco > 0);
+  // presentes (🎁 ganhei) não entram nos gastos
+  const comPreco = base.filter(i => i.preco > 0 && !i.ganhei);
+  const presentes = base.filter(i => i.ganhei);
   const gasto = somaPreco(comPreco);
   const compradosAno = comPreco.filter(i => (i.dataCompra || "").startsWith(ano));
   const gastoMes = Array(12).fill(0);
@@ -164,20 +188,64 @@ function desenharStats() {
   // quanto falta para completar: volumes que faltam × preço médio que você pagou na coleção
   const paraCompletar = calcularSeries().filter(s => (!filtroTipo || s.tipo === filtroTipo) && s.faltam.length)
     .map(s => {
-      const pagos = s.itens.filter(i => i.preco > 0);
+      const pagos = s.itens.filter(i => i.preco > 0 && !i.ganhei);
       return pagos.length ? [s.nome, Math.round(s.faltam.length * somaPreco(pagos) / pagos.length), s.nome, s.faltam.length] : null;
     }).filter(Boolean).sort((a, b) => b[1] - a[1]);
   const totalCompletar = paraCompletar.reduce((s, p) => s + p[1], 0);
+
+  // ---------- compras (um "pedido" = mesma data + mesma loja) ----------
+  const pedidosMapa = {};
+  for (const i of comPreco) if (i.dataCompra) {
+    const k = `${i.dataCompra}|${(i.lojaCompra || "").trim()}`;
+    (pedidosMapa[k] ||= { data: i.dataCompra, loja: (i.lojaCompra || "").trim(), itens: [], total: 0 });
+    pedidosMapa[k].itens.push(i); pedidosMapa[k].total += Number(i.preco);
+  }
+  const pedidos = Object.values(pedidosMapa);
+  const pedidosAno = pedidos.filter(p => p.data.startsWith(ano));
+  const maiorPedido = [...pedidos].sort((a, b) => b.total - a.total)[0];
+  const ultimoPedido = [...pedidos].sort((a, b) => b.data.localeCompare(a.data))[0];
+  const gastoNoAno = gastoAno[ano] || 0;
+  const gastoAnoAnterior = gastoAno[String(Number(ano) - 1)] || 0;
+  const mesesNoAno = anoStats === agora.getFullYear() ? agora.getMonth() + 1 : 12;
+  const variacao = gastoAnoAnterior ? Math.round((gastoNoAno / gastoAnoAnterior - 1) * 100) : null;
+
+  // lojas: itens, total e preço médio por item
+  const lojas = Object.values(comPreco.reduce((m, i) => {
+    const nome = (i.lojaCompra || "").trim() || "(sem loja)";
+    (m[normalizar(nome)] ||= { nome, n: 0, total: 0 }); m[normalizar(nome)].n++; m[normalizar(nome)].total += Number(i.preco);
+    return m;
+  }, {})).sort((a, b) => b.total - a.total);
+  // preço médio por tipo e por volume de cada coleção
+  const medioTipo = Object.entries(TIPOS).map(([t, nome]) => {
+    const l = comPreco.filter(i => i.tipo === t);
+    return l.length ? [`${nome} (${l.length})`, somaPreco(l) / l.length, t] : null;
+  }).filter(Boolean).sort((a, b) => b[1] - a[1]);
+  const medioColecao = calcularSeries().filter(s => !filtroTipo || s.tipo === filtroTipo).map(s => {
+    const l = s.itens.filter(i => i.preco > 0 && !i.ganhei);
+    return l.length >= 3 ? [s.nome, somaPreco(l) / l.length, s.nome] : null;
+  }).filter(Boolean);
+  const maisCarasVol = [...medioColecao].sort((a, b) => b[1] - a[1]).slice(0, 6);
+  const maisBaratasVol = [...medioColecao].sort((a, b) => a[1] - b[1]).slice(0, 6);
+  const maisCaros = [...comPreco].sort((a, b) => b.preco - a.preco).slice(0, 6);
+  const itensPorAno = {};
+  for (const i of comPreco) if (i.dataCompra) itensPorAno[i.dataCompra.slice(0, 4)] = (itensPorAno[i.dataCompra.slice(0, 4)] || 0) + 1;
+  const dataCurta = (iso) => new Date(iso + "T12:00").toLocaleDateString("pt-BR");
 
   // ---------- leitura: pilha e lendo agora ----------
   const pilha = base.filter(i => i.status === "tenho");
   const paginasPilha = pilha.reduce((s, i) => s + (Number(i.paginas) || 0), 0);
   const lendoAgora = base.filter(i => i.status === "lendo");
+  // quanto já li do que tenho, por tipo
+  const lidoPorTipo = Object.entries(TIPOS).map(([t, nome]) => {
+    const meus = base.filter(i => i.tipo === t && !naoTem(i));
+    return meus.length ? [`${nome} (${meus.filter(i => i.status === "lido").length} de ${meus.length})`,
+      Math.round(meus.filter(i => i.status === "lido").length / meus.length * 100), t] : null;
+  }).filter(Boolean);
 
   // ---------- dados preenchidos ----------
   const pct = (f) => Math.round(base.filter(f).length / base.length * 100);
   const completude = [["Capa", pct(i => i.capa)], ["Autor", pct(i => i.autor)], ["Editora", pct(i => i.editora)],
-    ["Páginas", pct(i => i.paginas)], ["Ano", pct(i => i.ano)], ["Preço pago", pct(i => i.preco > 0)],
+    ["Páginas", pct(i => i.paginas)], ["Ano", pct(i => i.ano)], ["Preço pago", pct(i => i.preco > 0 || i.ganhei)],
     ["Data da compra", pct(i => i.dataCompra)], ["Gêneros", pct(i => (i.generos || []).length)]];
 
   // ---------- valor ----------
@@ -235,6 +303,16 @@ function desenharStats() {
           <p class="dica">Total pago: <b>${reais.format(gasto)}</b> · média <b>${reais.format(gasto / comPreco.length)}</b> por item ·
             ${comPreco.length} de ${base.length} itens com preço.
             ${comPreco.length < base.length ? `<button type="button" class="link-filtro" data-filtrar-campo="sempreco" data-filtrar-valor="">Ver os sem preço</button>` : ""}</p>
+          <div class="numeros numeros-mini">
+            ${numero(reaisCurto(gastoNoAno), `gasto em ${ano}`, variacao === null ? "" :
+              `<span class="${variacao > 0 ? "sobe" : "desce"}">${variacao > 0 ? "▲" : "▼"} ${Math.abs(variacao)}%</span> vs ${Number(ano) - 1} (${reaisCurto(gastoAnoAnterior)})`)}
+            ${numero(reaisCurto(gastoNoAno / mesesNoAno), "por mês, em média", `${compradosAno.length} itens em ${pedidosAno.length} compras`)}
+            ${numero(pedidos.length, "compras no total", pedidos.length ? `média ${reaisCurto(gasto / pedidos.length)} e ${(comPreco.filter(i => i.dataCompra).length / pedidos.length).toLocaleString("pt-BR", { maximumFractionDigits: 1 })} itens por compra` : "")}
+            ${maiorPedido ? `<button type="button" class="numero" data-filtrar-campo="compra" data-filtrar-valor="${maiorPedido.data}" title="Ver os itens">
+              <b>${reaisCurto(maiorPedido.total)}</b><span>maior compra</span><small>${maiorPedido.itens.length} itens · ${escapar(maiorPedido.loja || "")} · ${dataCurta(maiorPedido.data)}</small></button>` : ""}
+            ${ultimoPedido ? `<button type="button" class="numero" data-filtrar-campo="compra" data-filtrar-valor="${ultimoPedido.data}" title="Ver os itens">
+              <b>${reaisCurto(ultimoPedido.total)}</b><span>última compra</span><small>${ultimoPedido.itens.length} ${ultimoPedido.itens.length === 1 ? "item" : "itens"} · ${escapar(ultimoPedido.loja || "")} · ${dataCurta(ultimoPedido.data)}</small></button>` : ""}
+          </div>
           <h4>Por mês em ${ano} <small class="dica">(pela data da compra)</small></h4>
           ${compradosAno.length ? barrasMes(gastoMes, reaisCurto, { campo: "compra", valor: (m) => `${ano}-${String(m + 1).padStart(2, "0")}` })
             : semDados(`Nenhuma compra com data em ${ano}. Preencha a <b>Data da compra</b> (dá para fazer em lote).`)}`
@@ -242,15 +320,36 @@ function desenharStats() {
             <b>Editar em lote</b> → <b>Preço pago</b> (e "Dividir o preço" se foi um box).`)}
       </section>
       ${comPreco.length ? `
-      ${Object.keys(gastoAno).length > 1 ? `<section class="painel"><h3>Gasto por ano</h3>${barras(Object.entries(gastoAno).sort((a, b) => b[0].localeCompare(a[0])), reaisCurto, "var(--acento)")}</section>` : ""}
+      <section class="painel largo"><h3>🏪 Lojas</h3>
+        <div class="tabela-lojas"><table>
+          <thead><tr><th>Loja</th><th class="num">Itens</th><th class="num">Total</th><th class="num">Média por item</th><th></th></tr></thead>
+          <tbody>${lojas.slice(0, 12).map(l => `
+            <tr data-filtrar-campo="loja" data-filtrar-valor="${escapar(l.nome)}" title="Ver os itens de ${escapar(l.nome)}">
+              <td>${escapar(l.nome)}</td><td class="num">${l.n}</td><td class="num">${reais.format(l.total)}</td>
+              <td class="num">${reais.format(l.total / l.n)}</td>
+              <td class="barra-celula"><span class="trilho"><i style="width:${(l.total / lojas[0].total * 100).toFixed(1)}%"></i></span></td></tr>`).join("")}
+          </tbody></table></div>
+        ${lojas.length > 12 ? `<p class="dica">+ ${lojas.length - 12} lojas com menos compras.</p>` : ""}
+      </section>
+      ${Object.keys(gastoAno).length > 1 ? `<section class="painel"><h3>Gasto por ano</h3>${barras(Object.entries(gastoAno).sort((a, b) => b[0].localeCompare(a[0]))
+        .map(([a, v]) => [`${a} · ${itensPorAno[a] || 0} itens`, v, a]), reaisCurto, "var(--acento)", "compra")}</section>` : ""}
+      <section class="painel"><h3>Preço médio por tipo</h3>${barras(medioTipo, n => reais.format(n), "var(--acento)", "tipo")}</section>
+      <section class="painel"><h3>💸 Compras mais caras</h3>
+        <div class="valiosos">${maisCaros.map(i => `
+          <button type="button" class="valioso" data-abrir="${i.id}"><span>${escapar(i.titulo)}</span><b>${reais.format(i.preco)}</b></button>`).join("")}</div></section>
+      ${maisCarasVol.length ? `<section class="painel"><h3>Coleções: volume mais caro <small class="dica">(média)</small></h3>${barras(maisCarasVol, n => reais.format(n), "var(--acento)", "serie")}</section>
+      <section class="painel"><h3>Coleções: volume mais barato <small class="dica">(média)</small></h3>${barras(maisBaratasVol, n => reais.format(n), "var(--acento)", "serie")}</section>` : ""}
       ${paraCompletar.length ? `<section class="painel"><h3>Para completar as coleções</h3>
         <p class="dica">Estimativa: volumes que faltam × o preço médio que você pagou na coleção.
           Total: <b>${reais.format(totalCompletar)}</b>${paraCompletar.length > 8 ? ` (${paraCompletar.length} coleções)` : ""}.</p>
         ${barras(paraCompletar.slice(0, 8).map(p => [`${p[0]} (${p[3]})`, p[1], p[2]]), reaisCurto, "var(--acento)", "serie")}</section>` : ""}
       <section class="painel"><h3>Gasto por coleção</h3>${barras(gastoPor(i => i.serie), reaisCurto, "var(--acento)")}</section>
       <section class="painel"><h3>Gasto por editora</h3>${barras(gastoPor(i => (i.editora || "").trim()), reaisCurto, "var(--acento)")}</section>
-      <section class="painel"><h3>Gasto por tipo</h3>${barras(gastoPor(i => TIPOS[i.tipo]), reaisCurto, "var(--acento)")}</section>
-      <section class="painel"><h3>Gasto por loja</h3>${barras(gastoPor(i => (i.lojaCompra || "").trim()), reaisCurto, "var(--acento)")}</section>` : ""}
+` : ""}
+
+      ${presentes.length ? `<section class="painel largo"><h3>🎁 Presentes</h3>
+        <p class="dica"><b>${presentes.length}</b> ${presentes.length === 1 ? "item ganho" : "itens ganhos"}${somaPreco(presentes) ? ` · valem cerca de <b>${reais.format(somaPreco(presentes))}</b>` : ""}
+          (não entram nos gastos). <button type="button" class="link-filtro" data-filtrar-campo="ganhei" data-filtrar-valor="">Ver quais</button></p></section>` : ""}
 
       <section class="painel largo">
         <h3>💎 Valor da coleção</h3>
@@ -306,6 +405,7 @@ function desenharStats() {
         ${barrasMes(lidosMes, n => n, { campo: "mes", valor: (m) => `${ano}-${String(m + 1).padStart(2, "0")}` }, " lidos")}
       </section>
 
+      <section class="painel"><h3>Quanto já li <small class="dica">(do que tenho)</small></h3>${barras(lidoPorTipo, n => n + "%", "var(--acento)", "tipo")}</section>
       <section class="painel"><h3>Por tipo</h3>
         ${barras(Object.entries(TIPOS).map(([t, nome]) => [nome, base.filter(i => i.tipo === t).length, t]).filter(p => p[1]), n => n, "var(--acento)", "tipo")}
       </section>

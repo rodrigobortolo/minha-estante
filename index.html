@@ -236,6 +236,7 @@
       <label>Preço pago (R$)
         <input name="preco" type="number" min="0" step="0.01" inputmode="decimal" placeholder="Ex.: 34,90">
       </label>
+      <label class="marcar ganhei"><input name="ganhei" type="checkbox"> 🎁 Ganhei de presente <small>(o preço, se houver, não entra nos gastos)</small></label>
       <label>Data da compra
         <input name="dataCompra" type="date">
       </label>
@@ -358,6 +359,9 @@
           <input name="preco" type="number" min="0" step="0.01" inputmode="decimal" placeholder="(não mudar)">
         </label>
         <label class="marcar"><input name="dividirPreco" type="checkbox"> Dividir o preço entre os selecionados <small>(ex.: um box)</small></label>
+        <label>Ganhei de presente
+          <select name="ganhei"><option value="">(não mudar)</option><option value="sim">🎁 Sim, ganhei</option><option value="nao">Não, comprei</option></select>
+        </label>
         <label>Data da compra <input name="dataCompra" type="date"></label>
         <label>Loja <input name="lojaCompra" list="listaLojas" placeholder="(não mudar)"></label>
         <label>Estado

@@ -29,6 +29,7 @@ function abrirFormulario(item, preset = null) {
       form.elements[campo].value = item[campo] ?? "";
     }
     form.elements.preco.value = item.preco ?? "";
+    form.elements.ganhei.checked = Boolean(item.ganhei);
     for (const campo of ["dataCompra", "lojaCompra", "valorEstimado", "estado", "numeracao"]) form.elements[campo].value = item[campo] ?? "";
     for (const caixa of form.querySelectorAll('[name="especial"]')) caixa.checked = (item.especial || []).includes(caixa.value);
     // abre a seção se tiver algo preenchido nela
@@ -233,6 +234,7 @@ form.addEventListener("submit", async (e) => {
     obs: d.obs.value.trim(),
     capa: capaAtual,
     preco: d.preco.value ? Number(d.preco.value) : null,
+    ganhei: d.ganhei.checked,
     dataCompra: d.dataCompra.value || "",
     lojaCompra: d.lojaCompra.value.trim(),
     valorEstimado: d.valorEstimado.value ? Number(d.valorEstimado.value) : null,

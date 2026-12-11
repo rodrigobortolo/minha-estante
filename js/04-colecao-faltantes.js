@@ -67,7 +67,7 @@ function abrirColecao(chave, manterRolagem = false) {
   const media = notas.length ? notas.reduce((a, b) => a + b, 0) / notas.length : 0;
   const lidos = s.itens.filter(i => i.status === "lido").length;
   const primeiro = s.itens.find(i => i.volume === 1) || s.itens[0];
-  const sinopse = (s.itens.find(i => i.sinopseColecao) || {}).sinopseColecao || primeiro.obs || (s.itens.find(i => i.obs) || {}).obs || "";
+  const { texto: sinopse, origem: origemSinopse } = sinopseDaColecao(s);
   const pct = s.total ? Math.round(s.tenho.length / s.total * 100) : 100;
   // próximo volume = o primeiro número que ainda não tem nenhum item (nem na lista de desejos)
   const semItem = s.faltam.filter(v => !s.itens.some(i => i.volume === v));
@@ -109,6 +109,7 @@ function abrirColecao(chave, manterRolagem = false) {
     </div>
     <div class="col-corpo">
       ${sinopse ? `<p class="sinopse" data-col-acao="sinopse" title="Toque para ler tudo">${escapar(sinopse)}</p>` : ""}
+      ${modoColecao !== "sinopse" ? `<p class="sinopse-origem">${sinopse ? escapar(origemSinopse) + " · " : ""}<button type="button" class="link-filtro" data-col-acao="editarSinopse">✏️ ${sinopse ? "Editar sinopse" : "Escrever uma sinopse"}</button></p>` : ""}
       ${generos.length ? `<div class="generos">${generos.map(g =>
         `<button type="button" class="genero" data-filtrar-campo="genero" data-filtrar-valor="${escapar(g)}">${escapar(g)}</button>`).join("")}</div>` : ""}
       <div class="col-controles">
@@ -237,6 +238,17 @@ function blocoEdicaoColecao(s) {
   if (modoColecao === "lancamento") return blocoLancamento(s);
   if (modoColecao === "anilist") return blocoAnilist(s);
   if (modoColecao === "situacao") return blocoSituacao(s);
+  if (modoColecao === "sinopse") return `
+    <div class="col-edicao col-sinopse">
+      <label>Sinopse da coleção
+        <textarea id="colSinopse" rows="5" aria-label="Sinopse da coleção">${escapar(sinopseDaColecao(s).texto)}</textarea></label>
+      <div class="col-sinopse-botoes">
+        <button type="button" class="btn principal" data-col-acao="salvarSinopse">Salvar</button>
+        <button type="button" class="btn" data-col-acao="cancelarEdicao">Cancelar</button>
+        ${s.itens.some(i => i.sinopseColecao) ? `<button type="button" class="btn" data-col-acao="limparSinopse">Voltar a usar a do volume</button>` : ""}
+      </div>
+      <span class="dica" style="margin:0">Fica guardada para a coleção (não muda a sinopse de cada volume).</span>
+    </div>`;
   if (modoColecao === "total") return `
     <div class="col-edicao">
       <label>Total de volumes da coleção: <input id="colTotal" type="number" min="1" value="${s.total || ""}" aria-label="Total de volumes"></label>
@@ -388,6 +400,15 @@ $("colecao").addEventListener("click", async (e) => {
     editandoColecao = s.chave;
     abrirLote();
   }
+  if (acao === "editarSinopse") { modoColecao = "sinopse"; abrirColecao(s.chave, true); return $("colSinopse")?.focus(); }
+  if (acao === "salvarSinopse" || acao === "limparSinopse") {
+    const texto = acao === "salvarSinopse" ? $("colSinopse").value.trim() : "";
+    const base = [...s.itens].sort((a, b) => (a.volume ?? 1e9) - (b.volume ?? 1e9))[0];
+    const antigos = s.itens.filter(i => i.sinopseColecao || i.id === base.id);
+    const novos = antigos.map(i => ({ ...i, sinopseColecao: i.id === base.id ? texto : "" }));
+    modoColecao = "";
+    return salvarLote(novos, antigos, texto ? "Sinopse da coleção salva." : "A coleção volta a usar a sinopse do volume.");
+  }
   if (acao === "salvarNome") {
     const novo = $("colNovoNome").value.trim();
     if (!novo || novo === s.nome) { modoColecao = ""; return abrirColecao(s.chave, true); }
@@ -527,7 +548,9 @@ function linhaVolume(i) {
       <td><input type="date" ${campo("dataLeitura")} value="${i.dataLeitura || ""}"></td>
       <td><input type="number" min="0" max="99" class="tv-curto" ${campo("vezesLido")} value="${vezes}"></td>
       <td><select ${campo("nota")}>${opcoes([1, 2, 3, 4, 5].map(n => [n, "★".repeat(n)]), i.nota || "")}</select></td>
-      <td><input type="text" inputmode="decimal" class="tv-preco" placeholder="R$" ${campo("preco")} value="${preco}"></td>
+      <td><input type="text" inputmode="decimal" class="tv-preco" placeholder="${i.ganhei ? "valor?" : "R$"}" ${campo("preco")} value="${preco}"
+        title="${i.ganhei ? "Presente: o valor (opcional) não entra nos gastos" : "Preço pago"}"></td>
+      <td class="tv-centro"><input type="checkbox" ${campo("ganhei")} ${i.ganhei ? "checked" : ""} title="Ganhei de presente (não entra nos gastos)"></td>
       <td><select ${campo("estado")}>${opcoes(Object.entries(NOMES_ESTADO), i.estado)}</select></td>
       <td><input type="text" list="tvLojas" placeholder="Shopee, sebo…" ${campo("lojaCompra")} value="${escapar(i.lojaCompra || "")}"></td>
       <td><input type="date" ${campo("dataCompra")} value="${i.dataCompra || ""}"></td>
@@ -541,7 +564,7 @@ function linhaFaltando(v) {
     <tr class="tv-falta">
       <th scope="row"><label class="tv-vol"><input type="checkbox" data-tv-novo="${v}" aria-label="Cadastrar o volume ${v} como Tenho">
         <span>Vol. ${v}</span></label></th>
-      <td colspan="10" class="tv-falta-texto">falta · marque a caixinha para cadastrar como <b>Tenho</b></td>
+      <td colspan="11" class="tv-falta-texto">falta · marque a caixinha para cadastrar como <b>Tenho</b></td>
     </tr>`;
 }
 
@@ -559,7 +582,7 @@ function tabelaVolumes(s) {
       <table class="tv">
         <thead><tr>
           <th scope="col">Volume</th><th scope="col">Lido</th><th scope="col">Lido em</th><th scope="col">Vezes lido</th>
-          <th scope="col">Nota</th><th scope="col">Preço pago</th><th scope="col">Condição</th><th scope="col">Loja</th>
+          <th scope="col">Nota</th><th scope="col">Preço pago</th><th scope="col" title="Ganhei de presente">🎁 Ganhei</th><th scope="col">Condição</th><th scope="col">Loja</th>
           <th scope="col">Adquirido em</th><th scope="col">Cópias</th><th scope="col">Notas</th>
         </tr></thead>
         <tbody>${linhas.join("")}</tbody>
@@ -596,6 +619,7 @@ function mudancasDaTabela(item, campo, el) {
       const n = Number(t.replace(",", "."));
       return { preco: n > 0 ? Math.round(n * 100) / 100 : null };
     }
+    case "ganhei": return { ganhei: el.checked };
     case "estado": return { estado: v };
     case "lojaCompra": return { lojaCompra: v };
     case "dataCompra": return { dataCompra: v };
@@ -721,3 +745,15 @@ $("colecao").addEventListener("keydown", (e) => {
   const destino = abaixo?.querySelector(`[data-tv="${el.dataset.tv}"]`);
   if (destino) destino.focus(); else el.blur();
 });
+
+
+// Sinopse mostrada no painel: a da coleção (escrita por você ou vinda do AniList);
+// senão a do volume de menor número que tiver sinopse.
+function sinopseDaColecao(s) {
+  const daColecao = s.itens.find(i => i.sinopseColecao);
+  if (daColecao) return { texto: daColecao.sinopseColecao, origem: "Sinopse da coleção" };
+  const vol = [...s.itens].filter(i => (i.obs || "").trim())
+    .sort((a, b) => (a.volume ?? 1e9) - (b.volume ?? 1e9))[0];
+  if (!vol) return { texto: "", origem: "" };
+  return { texto: vol.obs.trim(), origem: vol.volume || vol.volume === 0 ? `Sinopse do vol. ${vol.volume}` : `Sinopse de "${vol.titulo}"` };
+}

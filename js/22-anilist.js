@@ -76,7 +76,9 @@ function blocoAnilist(s) {
   const r = anilist.resultados[anilist.escolhido] || anilist.resultados[0];
   const nomeR = (m) => m.title.english || m.title.romaji || m.title.native;
   const generos = (r.genres || []).map(g => GENERO_ANILIST[g]).filter(Boolean);
-  const edicaoDiferente = EDICAO_DIFERENTE.test(s.nome);
+  const totalInformado = s.itens.some(i => i.totalSerie) ? s.total : 0;
+  const totalDiferente = Boolean(totalInformado && r.volumes && totalInformado !== r.volumes);
+  const edicaoDiferente = EDICAO_DIFERENTE.test(s.nome) || totalDiferente;
   const marcarTotal = r.volumes && !edicaoDiferente && r.status === "FINISHED";
   const temSinopse = s.itens.some(i => i.obs || i.sinopseColecao);
   return `
@@ -93,7 +95,8 @@ function blocoAnilist(s) {
       <div class="ani-aplicar">
         <label class="marcar"><input type="checkbox" id="aniTotal" ${marcarTotal ? "checked" : ""} ${r.volumes ? "" : "disabled"}>
           Total de volumes: <b>${r.volumes || "?"}</b>
-          <small>${edicaoDiferente ? "⚠️ é o total da edição japonesa; sua edição parece ter outra numeração" : "(edição japonesa)"}</small></label>
+          <small>${totalDiferente ? `⚠️ sua coleção está com ${totalInformado}; ${r.volumes} é o total da edição japonesa — só marque se a sua edição seguir a japonesa`
+            : edicaoDiferente ? "⚠️ é o total da edição japonesa; sua edição parece ter outra numeração" : "(edição japonesa)"}</small></label>
         <label class="marcar"><input type="checkbox" id="aniGeneros" ${generos.length ? "checked" : "disabled"}>
           Trocar os gêneros por: <b>${generos.join(", ") || "—"}</b></label>
         <label class="marcar"><input type="checkbox" id="aniSinopse" ${r.description && !temSinopse ? "checked" : ""} ${r.description ? "" : "disabled"}>

@@ -127,7 +127,8 @@ function abrirFicha(id, manterRolagem = false) {
     ["Série", i.serie ? `${i.serie}${i.volume ? " · vol. " + i.volume : ""}` : "", "serie"],
     ["Autor(es)", i.autor, "autor"], ["Editora", i.editora, "editora"], ["Ano", i.ano, "ano"],
     ["Páginas", i.paginas, "paginas"], ["ISBN", i.isbn, "isbn"],
-    ["Preço pago", i.preco ? reais.format(i.preco) : "", "preco"],
+    i.ganhei ? ["Presente", `🎁 Ganhei${i.preco ? " · vale " + reais.format(i.preco) : ""}`, "ganhei"]
+             : ["Preço pago", i.preco ? reais.format(i.preco) : "", "preco"],
     ["Comprado", [i.dataCompra && new Date(i.dataCompra + "T12:00").toLocaleDateString("pt-BR"), i.lojaCompra].filter(Boolean).join(" · "), "dataCompra"],
     ["Valor estimado", i.valorEstimado ? reais.format(i.valorEstimado) : "", "valorEstimado"],
     ["Estado", NOMES_ESTADO[i.estado] || "", "estado"],
