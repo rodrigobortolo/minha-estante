@@ -949,29 +949,18 @@ button.numero:hover b, button.numero:focus-visible b { color: var(--acento); tex
 .valioso span { min-width: 0; flex: 1; }
 .tabela-lojas th.num { text-align: right; }
 
-/* ===== 37. Selo de status no canto da capa ===== */
-.selo-status {
-  position: absolute; top: 6px; right: 6px; z-index: 2; min-width: 24px; height: 24px; padding: 0 5px; box-sizing: border-box;
-  border-radius: 999px; background: #fff; display: grid; place-items: center;
-  box-shadow: 0 0 0 1px rgb(0 0 0 / .12), 0 1px 3px rgb(0 0 0 / .25);
-  font-size: 12px; font-weight: 700; line-height: 1; color: #444;
-}
-.selo-status svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
-.selo-status.s-lido, .selo-status.s-completa, .selo-status.s-emdia { color: #0f6e56; }
-.selo-status.s-lendo { color: #185fa5; }
-.selo-status.s-desejo { color: #854f0b; }
-.selo-status.s-naotenho { color: #5e5e5e; }
-.selo-status.s-faltam { color: #a32d2d; }
-.selo-pct {
-  position: absolute; left: 6px; bottom: 6px; z-index: 2; padding: 2px 7px; border-radius: 999px;
-  background: #fff; color: #185fa5; font-size: 11px; font-weight: 700;
-  box-shadow: 0 0 0 1px rgb(0 0 0 / .12), 0 1px 3px rgb(0 0 0 / .25);
-}
-/* o coração de favorito desce quando há selo */
-.selo-status ~ .fav.on { top: 36px; }
-body.selecionando .selo-status, body.selecionando .selo-pct { display: none; }
-/* dentro da coleção: selo um pouco menor */
-.vol-capa .selo-status { top: 4px; right: 4px; min-width: 20px; height: 20px; font-size: 11px; }
-.vol-capa .selo-status svg { width: 13px; height: 13px; }
-.vol-capa .selo-pct { left: 4px; bottom: 4px; font-size: 10px; padding: 1px 5px; }
-.vol-fav { color: #e0577a; }
+/* ===== 37. Ícone de status embaixo da capa ===== */
+.ic { display: inline-flex; vertical-align: -3px; margin-right: 3px; }
+.ic svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+.ic.s-lido, .ic.s-completa, .ic.s-emdia { color: var(--progresso); }
+.ic.s-lendo, .ic-txt.s-lendo { color: var(--lendo); }
+.ic.s-desejo { color: var(--desejo); }
+.ic.s-naotenho { color: var(--suave); }
+.ic.s-faltam, .ic-txt.s-faltam { color: var(--perigo, #a32d2d); }
+.ic-txt { font-weight: 600; }
+.ic-sep { margin: 0 4px; color: var(--fraco); }
+.vol-num { display: inline-flex; align-items: center; justify-content: center; gap: 3px; }
+.vol-num .ic { margin: 0 0 0 2px; vertical-align: 0; }
+.vol-num .ic svg { width: 14px; height: 14px; }
+.vol-num .ic-txt { font-size: 11px; }
+.vol-fav { color: #e0577a; margin-left: 2px; }
