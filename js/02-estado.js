@@ -6,7 +6,7 @@ let filtroTipo = "";       // "" = todos
 let editandoId = null;     // id do item em edição (null = novo)
 let capaAtual = "";        // imagem da capa em texto (data URL)
 // Versão do site: aumente a cada atualização (aparece no menu ⋯ e na página inicial)
-const VERSAO_APP = "1.32";
+const VERSAO_APP = "1.33";
 const DATA_VERSAO = "11/12/2026";
 
 // Campos de colecionador

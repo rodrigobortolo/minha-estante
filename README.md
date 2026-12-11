@@ -112,6 +112,10 @@ o app consulta sem ela automaticamente.
 - **Ícone de status embaixo da capa** (ao lado do autor na Estante e do "Vol. N" dentro da coleção): ✓ lido,
   livro aberto + % lendo, marcador lista de desejos, 🚫 não tenho; nas coleções, troféu (completa), calendário
   (em dia) ou quebra-cabeça + "−N" (faltam N). "Tenho" fica sem ícone; o significado aparece ao passar o mouse
+- **📁 Capas da pasta img** (menu ⋯): as imagens ficam na pasta `img/` do site (vão para o GitHub junto) e o item guarda
+  só o endereço curto (`img/cover-Akira-3.webp`). O app lê os nomes dos arquivos (`cover-<Coleção>-<número>.webp`),
+  liga cada um à coleção e ao volume, mostra para conferir e aplica com Desfazer. Volumes que faltam ganham a capa
+  em preto e branco
 - Backup (.json), CSV e atalhos de teclado (aperte `?`)
 
 ## Estrutura
@@ -143,9 +147,11 @@ js/20-arrumar-loja.js         arrumar a estante e modo loja
 js/21-retrospectiva.js        retrospectiva do ano (imagem)
 js/22-anilist.js              dados de mangás pelo AniList
 js/23-situacao.js             situação e periodicidade da coleção
+js/24-capas-pasta.js          liga as imagens da pasta img às coleções e volumes
 sw.js                         service worker: guarda os arquivos para abrir offline
 manifest.webmanifest          nome, ícones e cores do app
 icones/                       ícones do app
+img/                          capas próprias (cover-<Coleção>-<número>.webp)
 supabase/estrutura.sql        tabela e regras de segurança do banco na nuvem
 js/vendor/                    bibliotecas: zxing-wasm (códigos de barras), supabase-js (nuvem) e ExcelJS (Excel)
 ```

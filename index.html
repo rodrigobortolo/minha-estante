@@ -52,6 +52,7 @@
         <button type="button" id="btnCompletar" title="Procura online o que falta (capa, autor, editora, ano, páginas, gêneros). Nunca apaga o que você digitou.">🌐 Completar dados online</button>
         <button type="button" id="btnArrumar">🧹 Arrumar a estante</button>
         <button type="button" id="btnCapas">🖼️ Procurar capas que faltam</button>
+        <button type="button" id="btnCapasPasta" title="Usa as imagens da pasta img do site (publicadas junto no GitHub)">📁 Capas da pasta img</button>
         <hr>
         <button type="button" id="btnExportarXLSX">📊 Exportar para Excel <small>(editar e importar de volta)</small></button>
         <button type="button" id="btnImportar">📥 Importar <small>(Excel, CSV ou backup)</small></button>
@@ -420,6 +421,33 @@
   </div>
 </dialog>
 
+<!-- CAPAS DA PASTA img: liga cada imagem ao volume certo -->
+<dialog id="capasPasta" aria-labelledby="cpTitulo">
+  <div class="form-dialogo">
+    <h2 id="cpTitulo">📁 Capas da pasta img</h2>
+    <div class="rolagem">
+      <div id="cpInicio">
+        <p>Escolha a pasta <b>img</b> que fica dentro da pasta do site. O app lê só os <b>nomes</b> dos arquivos
+          (nada é enviado) e liga cada imagem ao volume certo, pelo nome da coleção e o número no fim do nome
+          (ex.: <code>cover-Akira-3.webp</code> → Akira, vol. 3).</p>
+        <p class="dica">As imagens só aparecem no site depois que a pasta <b>img</b> for enviada ao GitHub (commit e push).
+          O navegador pode perguntar se você quer "carregar" os arquivos: é só para ler os nomes.</p>
+        <label class="btn principal cp-escolher">📁 Escolher a pasta img
+          <input type="file" id="cpPasta" webkitdirectory directory multiple hidden></label>
+        <label class="btn cp-escolher">Escolher imagens soltas
+          <input type="file" id="cpArquivos" accept="image/*" multiple hidden></label>
+      </div>
+      <div id="cpLista"></div>
+    </div>
+    <div class="rodape-form">
+      <label class="marcar" id="cpTrocarRotulo" hidden><input type="checkbox" id="cpTrocar" checked> Trocar também as capas que já existem</label>
+      <span class="espaco"></span>
+      <button type="button" class="btn" data-cp="fechar">Fechar</button>
+      <button type="button" class="btn principal" data-cp="aplicar" hidden>Aplicar</button>
+    </div>
+  </div>
+</dialog>
+
 <!-- NOVA COLEÇÃO: nome, dados e quais volumes você tem -->
 <dialog id="novaColecao" aria-labelledby="ncTitulo">
   <form id="formNovaColecao" class="form-dialogo" novalidate>
@@ -530,5 +558,6 @@
 <script src="js/21-retrospectiva.js" defer></script>
 <script src="js/22-anilist.js" defer></script>
 <script src="js/23-situacao.js" defer></script>
+<script src="js/24-capas-pasta.js" defer></script>
 </body>
 </html>

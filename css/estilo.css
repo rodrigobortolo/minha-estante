@@ -964,3 +964,17 @@ button.numero:hover b, button.numero:focus-visible b { color: var(--acento); tex
 .vol-num .ic svg { width: 14px; height: 14px; }
 .vol-num .ic-txt { font-size: 11px; }
 .vol-fav { color: #e0577a; margin-left: 2px; }
+
+/* ===== 38. Capas da pasta img ===== */
+#capasPasta .form-dialogo { max-width: 900px; }
+.cp-escolher { display: inline-flex; margin: 6px 8px 6px 0; cursor: pointer; }
+.cp-tabela { overflow-x: auto; }
+.cp-tabela table { width: 100%; border-collapse: collapse; font-size: 14px; }
+.cp-tabela th { text-align: left; font-size: 12px; color: var(--suave); padding: 6px; }
+.cp-tabela td { padding: 6px; border-top: 1px solid var(--borda); vertical-align: top; }
+.cp-tabela select { max-width: 260px; width: 100%; }
+.cp-tabela small { color: var(--suave); }
+.cp-plano { font-size: 13px; color: var(--suave); }
+.cp-off td:not(:first-child) { opacity: .5; }
+.cp-aviso { color: var(--perigo); }
+.cp-total { margin-top: 10px; }

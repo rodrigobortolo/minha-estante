@@ -9,7 +9,7 @@
    e o site continua abrindo offline.
    Ao mudar a lista de arquivos, aumente o número da VERSAO.
 ------------------------------------------------------------------ */
-const VERSAO = "estante-v27";
+const VERSAO = "estante-v28";
 const ARQUIVOS = [
   "./",
   "index.html",
@@ -39,6 +39,7 @@ const ARQUIVOS = [
   "js/21-retrospectiva.js",
   "js/22-anilist.js",
   "js/23-situacao.js",
+  "js/24-capas-pasta.js",
   "js/vendor/supabase.js",
   "js/vendor/zxing-wasm-leitor.js",
   "js/vendor/zxing_reader.wasm",
