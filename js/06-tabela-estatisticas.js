@@ -13,6 +13,8 @@ const COLUNAS = [
   ["nota",    "Nota",     i => i.nota || 0],
   ["preco",   "Preço",    i => i.preco || 0],
   ["leitura", "Lido em",  i => i.dataLeitura || ""],
+  ["compra",  "Comprado em", i => i.dataCompra || ""],
+  ["loja",    "Loja",     i => (i.lojaCompra || "").toLowerCase()],
 ];
 
 function desenharTabela() {
@@ -23,6 +25,7 @@ function desenharTabela() {
     const valor = COLUNAS.find(c => c[0] === colOrdem)[2];
     lista.sort((a, b) => {
       const x = valor(a), y = valor(b);
+      if ((x === "") !== (y === "")) return x === "" ? 1 : -1;     // vazios sempre no fim
       const r = typeof x === "number" ? x - y : String(x).localeCompare(String(y), "pt-BR");
       return colAsc ? r : -r;
     });
@@ -49,6 +52,8 @@ function desenharTabela() {
             <td data-l="Nota" class="estrelas">${i.nota ? "★".repeat(i.nota) : ""}</td>
             <td data-l="Preço" class="num">${i.preco ? reais.format(i.preco) : ""}</td>
             <td data-l="Lido em" class="num">${i.dataLeitura ? new Date(i.dataLeitura + "T12:00").toLocaleDateString("pt-BR") : ""}</td>
+            <td data-l="Comprado em" class="num">${i.dataCompra ? new Date(i.dataCompra + "T12:00").toLocaleDateString("pt-BR") : ""}</td>
+            <td data-l="Loja">${escapar(i.lojaCompra || "")}</td>
           </tr>`).join("")}
         </tbody>
       </table>

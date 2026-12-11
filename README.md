@@ -97,6 +97,8 @@ o app consulta sem ela automaticamente.
 - **Status**: todo card mostra o status (Tenho em cinza). Trocar o status na ficha tem Desfazer; tirar o "Lido"
   apaga a data de leitura; reler (Lido → Lendo) recomeça da página 0 e, ao terminar, soma +1 em "vezes lido".
   Filtro "📚 Tudo que tenho" junta Tenho, Lendo e Lido
+- **Ordenar por data da compra** (mais recentes primeiro; o card mostra 🛒 data · loja) e colunas
+  "Comprado em" e "Loja" na visão Tabela (itens sem data ficam sempre no fim)
 - Backup (.json), CSV e atalhos de teclado (aperte `?`)
 
 ## Estrutura

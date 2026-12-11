@@ -44,6 +44,7 @@ function itensVisiveis() {
     nota:     (a, b) => (b.nota || 0) - (a.nota || 0),
     preco:    (a, b) => (b.preco || 0) - (a.preco || 0),
     leitura:  (a, b) => (b.dataLeitura || "").localeCompare(a.dataLeitura || ""),
+    compra:   (a, b) => (b.dataCompra || "").localeCompare(a.dataCompra || "") || b.criadoEm - a.criadoEm,
   };
   lista.sort(comparar[ordem]);
   // na busca, quem bate no título, série ou autor vem antes de quem bate só na sinopse
@@ -139,6 +140,8 @@ function primeiroAutor(texto) {
 
 // Uma linha curta de status embaixo do título
 function textoStatusCard(i) {
+  if ($("ordem").value === "compra" && i.dataCompra)
+    return `<div class="status tenho">🛒 ${dataBR(i.dataCompra)}${i.lojaCompra ? " · " + escapar(i.lojaCompra) : ""}</div>`;
   if (i.status === "lendo") {
     const pct = i.paginas ? ` ${Math.min(100, Math.round((i.paginaAtual || 0) / i.paginas * 100))}%` : "";
     return `<div class="status lendo">Lendo${pct}</div>`;
@@ -221,3 +224,6 @@ function desenhar() {
   $("grade").className = visao === "itens" || visao === "series" ? "grade" : "";
   desenhos[visao]();
 }
+
+// "2026-04-07" → "07/04/2026"
+function dataBR(iso) { return iso ? iso.split("-").reverse().join("/") : ""; }
