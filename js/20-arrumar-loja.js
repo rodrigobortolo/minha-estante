@@ -279,6 +279,14 @@ $("grade").addEventListener("click", async (e) => {
   if (acao === "completar") return completarDados(itens.filter(faltaAlgo), botao);
   if (acao === "listaAuto") return listaAutomatica(botao.dataset.lista);
   if (acao === "cartoons") return trocarCartoons();
+  if (acao === "generosColecao") {
+    const { novos, antigos, colecoes } = generosPorColecao();
+    return salvarLote(novos, antigos, `🏷️ Gêneros copiados para ${novos.length} itens de ${colecoes} coleções.`);
+  }
+  if (acao === "generoBasico") {
+    const { novos, antigos } = generoBasico();
+    return salvarLote(novos, antigos, `🏷️ Gênero básico em ${novos.length} itens.`);
+  }
   if (acao === "naoGeneros") return tirarNaoGeneros();
   if (acao === "listaRenomear") {
     const novo = $(`arLista${botao.dataset.k}`).value.trim();
@@ -484,6 +492,18 @@ function blocoListas() {
               <br>Se algum for gênero para você, renomeie ou mantenha na lista abaixo antes.</span>
             <button type="button" class="btn principal" data-ar="naoGeneros">Tirar estes ${naoGeneros.length}</button>
           </div>` : ""}
+        ${lista === "generos" && generosPorColecao().novos.length ? `
+          <div class="ar-linha">
+            <span class="dica" style="margin:0"><b>${generosPorColecao().novos.length}</b> itens sem gênero estão em coleções em que outros volumes já têm gênero
+              (${generosPorColecao().colecoes} coleções). Copiar os gêneros dos outros volumes?</span>
+            <button type="button" class="btn principal" data-ar="generosColecao">Copiar da coleção</button>
+          </div>` : ""}
+        ${lista === "generos" && generoBasico().novos.length ? `
+          <div class="ar-linha">
+            <span class="dica" style="margin:0"><b>${generoBasico().novos.length}</b> HQs, mangás e revistas continuam sem nenhum gênero.
+              Dar pelo menos o básico (<b>Quadrinhos</b> nas HQs e revistas, <b>Mangá</b> nos mangás)?</span>
+            <button type="button" class="btn" data-ar="generoBasico">Dar o gênero básico</button>
+          </div>` : ""}
         ${lista === "generos" && cartoons ? `
           <div class="ar-linha">
             <span class="dica" style="margin:0">"Cartoons" está em <b>${cartoons}</b> itens (é como a CBL chama quadrinhos).
@@ -540,6 +560,28 @@ async function listaAutomatica(lista) {
     }
   }
   await salvarLote(novos, antigos, `🏷️ ${NOMES_LISTA[lista]}: ${troca.size} nomes ajustados em ${novos.length} itens.`);
+}
+
+// Itens sem gênero numa coleção em que outros volumes têm: recebem os gêneros
+// mais comuns entre os volumes dessa coleção.
+function generosPorColecao() {
+  const novos = [], antigos = [];
+  let colecoes = 0;
+  for (const s of calcularSeries()) {
+    const com = s.itens.filter(i => (i.generos || []).length);
+    const sem = s.itens.filter(i => !(i.generos || []).length);
+    if (!com.length || !sem.length) continue;
+    const contagem = {};
+    for (const i of com) { const k = JSON.stringify(i.generos); contagem[k] = (contagem[k] || 0) + 1; }
+    const generos = JSON.parse(Object.entries(contagem).sort((a, b) => b[1] - a[1])[0][0]);
+    colecoes++;
+    for (const i of sem) { antigos.push(i); novos.push({ ...i, generos: [...generos] }); }
+  }
+  return { novos, antigos, colecoes };
+}
+function generoBasico() {
+  const antigos = itens.filter(i => !(i.generos || []).length && ["hq", "manga", "revista"].includes(i.tipo));
+  return { antigos, novos: antigos.map(i => ({ ...i, generos: [i.tipo === "manga" ? "Mangá" : "Quadrinhos"] })) };
 }
 
 async function trocarCartoons() {

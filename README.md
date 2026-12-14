@@ -116,6 +116,10 @@ o app consulta sem ela automaticamente.
   só o endereço curto (`img/cover-Akira-3.webp`). O app lê os nomes dos arquivos (`cover-<Coleção>-<número>.webp`),
   liga cada um à coleção e ao volume, mostra para conferir e aplica com Desfazer. Volumes que faltam ganham a capa
   em preto e branco
+- **Gêneros pela coleção** (Arrumar → Gêneros): itens sem gênero recebem os gêneros dos outros volumes da mesma
+  coleção; "gênero básico" dá Quadrinhos/Mangá a quem continuar sem nenhum
+- **💾 Salvar capas na pasta img** (Capas da pasta img): o Chrome/Edge grava as capas que são link ou foto como
+  `id-<código do item>.webp` (até 500 px); depois do push, "Escolher a pasta img" liga cada arquivo direto ao item
 - Backup (.json), CSV e atalhos de teclado (aperte `?`)
 
 ## Estrutura

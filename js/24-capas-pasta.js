@@ -10,6 +10,7 @@
 
 const PASTA_CAPAS = "img";
 let gruposCapas = [];          // [{ nome, arquivos: [{ vol, arquivo, variante }], alvo }]
+let capasPorId = [];           // arquivos "id-<item>.webp" salvos pelo próprio app: [{ item, vol, arquivo }]
 
 // "cover-Vagabond-(Nova-Edição)-12.webp" → { colecao: "Vagabond-(Nova-Edição)", vol: 12 }
 function lerNomeCapa(nome) {
@@ -52,9 +53,18 @@ function montarGrupos(arquivos) {
   const alvos = alvosPossiveis();
   const mapa = new Map();
   const ignorados = [];
+  capasPorId = [];
   for (const f of arquivos) {
     const partes = (f.webkitRelativePath || f.name).split("/");
     const nome = partes.pop();
+    // "id-<código do item>.webp" ou "id-<código>-v12.webp" (volume que falta): ligação direta
+    const porId = nome.match(/^id-(.+?)(?:-v(\d+))?\.(webp|jpe?g|png|gif|avif)$/i);
+    if (porId) {
+      const item = itens.find(i => i.id === porId[1]);
+      if (item) capasPorId.push({ item, vol: porId[2] ? Number(porId[2]) : null, arquivo: nome });
+      else ignorados.push(nome);
+      continue;
+    }
     const lido = lerNomeCapa(nome);
     if (!lido) { ignorados.push(nome); continue; }
     if (!mapa.has(lido.colecao)) mapa.set(lido.colecao, { nome: lido.colecao, arquivos: [] });
@@ -86,7 +96,10 @@ function planoDoGrupo(g, alvos, trocar) {
       }
       continue;
     }
-    const doVol = alvo.serie.itens.filter(i => i.volume === a.vol);
+    let doVol = alvo.serie.itens.filter(i => i.volume === a.vol);
+    // coleção de um volume só (ex.: "Jujutsu Kaisen 0", cadastrado como vol. 0): usa a imagem nele
+    const unicas = g.arquivos.filter(x => !x.variante);
+    if (!doVol.length && alvo.serie.itens.length === 1 && unicas.length === 1) doVol = alvo.serie.itens;
     if (doVol.length) {
       for (const i of doVol) {
         if (i.capa && !trocar) r.jaTem++;
@@ -126,20 +139,26 @@ function desenharCapasPasta(alvos) {
         <td class="cp-plano">${g.alvo ? (partes.join(" · ") || "nada a mudar") : "—"}</td>
       </tr>`;
   }).join("");
+  const porIdMuda = capasPorId.filter(c => c.vol ? (c.item.capasVolumes || {})[c.vol] !== enderecoCapa(c.arquivo) : c.item.capa !== enderecoCapa(c.arquivo));
   $("cpLista").innerHTML = `
+    ${capasPorId.length ? `<p class="cp-porid"><label class="marcar"><input type="checkbox" id="cpUsarPorId" ${usarPorId ? "checked" : ""}>
+      <b>${capasPorId.length}</b> capas salvas pelo app (<code>id-….webp</code>): ligação direta ao item certo
+      (${porIdMuda.length} a trocar).</label></p>` : ""}
     <p><b>${gruposCapas.length}</b> coleções encontradas na pasta. Confira se cada uma foi ligada à coleção certa:</p>
     <div class="cp-tabela"><table>
       <thead><tr><th></th><th>Na pasta</th><th>Na sua estante</th><th>O que muda</th></tr></thead>
       <tbody>${linhas}</tbody></table></div>
-    <p class="cp-total">Ao aplicar: <b>${total}</b> capas em volumes cadastrados e <b>${totalFalt}</b> em volumes que faltam (ficam em preto e branco).</p>`;
+    <p class="cp-total">Ao aplicar: <b>${total + (usarPorId ? porIdMuda.length : 0)}</b> capas em volumes cadastrados e <b>${totalFalt}</b> em volumes que faltam (ficam em preto e branco).</p>`;
   $("cpTrocarRotulo").hidden = false;
   document.querySelector("[data-cp=aplicar]").hidden = false;
 }
 
 let alvosCapas = [];
+let usarPorId = true;
 function escolheuArquivosCapas(lista) {
   const arquivos = [...lista].filter(f => /\.(webp|jpe?g|png|gif|avif)$/i.test(f.name));
   if (!arquivos.length) return avisar("Nenhuma imagem encontrada nessa pasta.");
+  usarPorId = true;
   const pastaRaiz = (arquivos[0].webkitRelativePath || "").split("/")[0];
   const { alvos, ignorados } = montarGrupos(arquivos);
   alvosCapas = alvos;
@@ -156,6 +175,10 @@ $("btnCapasPasta").addEventListener("click", () => {
   gruposCapas = [];
   $("cpInicio").hidden = false;
   $("cpLista").innerHTML = "";
+  $("cpSalvarResultado").innerHTML = "";
+  const n = capasParaSalvar().length;
+  $("cpSalvarInfo").textContent = n ? `${n} capas de HQs, livros e volumes que faltam estão como link de outro site ou foto dentro do banco.` : "Todas as capas já estão na pasta img.";
+  $("cpSalvar").hidden = !n;
   $("cpTrocarRotulo").hidden = true;
   document.querySelector("[data-cp=aplicar]").hidden = true;
   $("cpPasta").value = ""; $("cpArquivos").value = "";
@@ -166,6 +189,7 @@ $("cpArquivos").addEventListener("change", (e) => escolheuArquivosCapas(e.target
 $("cpTrocar").addEventListener("change", () => gruposCapas.length && desenharCapasPasta(alvosCapas));
 
 $("capasPasta").addEventListener("change", (e) => {
+  if (e.target.id === "cpUsarPorId") { usarPorId = e.target.checked; return desenharCapasPasta(alvosCapas); }
   const k = e.target.dataset.cpAlvo ?? e.target.dataset.cpUsar;
   if (k === undefined) return;
   const g = gruposCapas[Number(k)];
@@ -181,6 +205,12 @@ $("capasPasta").addEventListener("click", async (e) => {
   const trocar = $("cpTrocar").checked;
   const mudancas = new Map();                   // id → item novo
   const pegar = (i) => mudancas.get(i.id) || { ...i };
+  if (usarPorId) for (const c of capasPorId) {
+    const n = pegar(c.item), url = enderecoCapa(c.arquivo);
+    if (c.vol) { if ((n.capasVolumes || {})[c.vol] === url) continue; n.capasVolumes = { ...(n.capasVolumes || {}), [c.vol]: url }; }
+    else { if (n.capa === url) continue; n.capa = url; n.origem = { ...(n.origem || {}), capa: "manual" }; }
+    mudancas.set(c.item.id, n);
+  }
   for (const g of gruposCapas.filter(g => g.usar && g.alvo)) {
     const alvo = alvosCapas.find(a => a.chave === g.alvo);
     const p = planoDoGrupo(g, alvosCapas, trocar);
@@ -198,3 +228,69 @@ $("capasPasta").addEventListener("click", async (e) => {
   $("capasPasta").close();
   await salvarLote(novos, antigos, `📁 Capas da pasta aplicadas em ${novos.length} ${novos.length === 1 ? "item" : "itens"}.`);
 });
+
+
+/* ---- Salvar na pasta img as capas que hoje são links ou fotos ----
+   O navegador (Chrome/Edge no computador) grava cada capa na pasta escolhida
+   como "id-<código do item>.webp" (até 500 px, WebP). Depois de enviar a pasta
+   ao GitHub, "Escolher a pasta img" liga cada arquivo direto ao item. */
+async function baixarImagemCapa(url) {
+  if (url.startsWith("data:")) return (await fetch(url)).blob();
+  const parar = new AbortController();
+  const relogio = setTimeout(() => parar.abort(), 15000);            // site que não responde: desiste em 15 s
+  try {
+    const r = await fetch(url, { mode: "cors", signal: parar.signal });
+    if (!r.ok) throw new Error("HTTP " + r.status);
+    return await r.blob();
+  } finally { clearTimeout(relogio); }
+}
+async function capaParaWebp(blob) {
+  const bmp = await createImageBitmap(blob);
+  if (bmp.width < 60 || bmp.height < 60) throw new Error("imagem vazia");     // Amazon devolve 1×1 quando não tem capa
+  const larg = Math.min(500, bmp.width), alt = Math.round(bmp.height * larg / bmp.width);
+  const c = document.createElement("canvas"); c.width = larg; c.height = alt;
+  c.getContext("2d").drawImage(bmp, 0, 0, larg, alt);
+  return new Promise((ok, erro) => c.toBlob(b => b ? ok(b) : erro(new Error("webp")), "image/webp", .82));
+}
+function capasParaSalvar() {
+  const lista = [];
+  const fora = (u) => u && !String(u).startsWith(PASTA_CAPAS + "/");
+  for (const i of itens) {
+    if (fora(i.capa)) lista.push({ item: i, vol: null, url: i.capa });
+    for (const [v, u] of Object.entries(i.capasVolumes || {})) if (fora(u)) lista.push({ item: i, vol: Number(v), url: u });
+  }
+  return lista;
+}
+async function salvarCapasNaPasta(botao) {
+  if (!window.showDirectoryPicker) return avisar("Este navegador não grava em pastas. Use o Chrome ou o Edge no computador.");
+  const lista = capasParaSalvar();
+  if (!lista.length) return avisar("Todas as capas já estão na pasta img.");
+  let pasta;
+  try { pasta = await showDirectoryPicker({ id: "capas-img", mode: "readwrite" }); } catch { return; }
+  if (pasta.name !== PASTA_CAPAS) avisar(`Atenção: a pasta escolhida se chama "${pasta.name}". O site usa a pasta "${PASTA_CAPAS}".`);
+  const texto = botao.textContent;
+  botao.disabled = true;
+  let salvas = 0, bloqueadas = 0, vazias = 0, feitas = 0, proxima = 0;
+  // 4 de cada vez (bem mais rápido que uma por uma)
+  const trabalhador = async () => {
+    while (proxima < lista.length) {
+      const c = lista[proxima++];
+      try {
+        const webp = await capaParaWebp(await baixarImagemCapa(c.url));
+        const nome = `id-${c.item.id}${c.vol ? "-v" + c.vol : ""}.webp`;
+        const arq = await pasta.getFileHandle(nome, { create: true });
+        const w = await arq.createWritable(); await w.write(webp); await w.close();
+        salvas++;
+      } catch (erro) { erro.message === "imagem vazia" ? vazias++ : bloqueadas++; }
+      botao.textContent = `Salvando ${++feitas} de ${lista.length}…`;
+    }
+  };
+  await Promise.all([1, 2, 3, 4].map(trabalhador));
+  botao.textContent = texto; botao.disabled = false;
+  $("cpSalvarResultado").innerHTML = `✅ <b>${salvas}</b> capas salvas na pasta como <code>id-….webp</code>.
+    ${bloqueadas ? `<br>⚠️ ${bloqueadas} não puderam ser baixadas (o site de origem não deixa): continuam como link.` : ""}
+    ${vazias ? `<br>${vazias} eram imagens vazias (o site não tinha a capa) e foram puladas.` : ""}
+    <br><b>Próximo passo:</b> envie a pasta img ao GitHub (commit e push), espere 1–2 minutos e use
+    <b>📁 Escolher a pasta img</b> aqui para trocar os links e as fotos por esses arquivos.`;
+}
+$("cpSalvar").addEventListener("click", (e) => salvarCapasNaPasta(e.currentTarget));

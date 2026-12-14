@@ -978,3 +978,7 @@ button.numero:hover b, button.numero:focus-visible b { color: var(--acento); tex
 .cp-off td:not(:first-child) { opacity: .5; }
 .cp-aviso { color: var(--perigo); }
 .cp-total { margin-top: 10px; }
+.cp-porid { background: var(--papel-2); border-radius: 8px; padding: 8px 10px; }
+.cp-resultado:empty { display: none; }
+.cp-resultado { background: var(--papel-2); border-radius: 8px; padding: 10px 12px; margin-top: 10px; }
+#cpInicio h3 { margin: 14px 0 6px; font-size: 16px; }
