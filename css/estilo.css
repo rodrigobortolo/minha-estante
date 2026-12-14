@@ -982,3 +982,24 @@ button.numero:hover b, button.numero:focus-visible b { color: var(--acento); tex
 .cp-resultado:empty { display: none; }
 .cp-resultado { background: var(--papel-2); border-radius: 8px; padding: 10px 12px; margin-top: 10px; }
 #cpInicio h3 { margin: 14px 0 6px; font-size: 16px; }
+
+/* ===== 39. Ficha e coleção com tamanho fixo =====
+   As duas janelas abrem sempre do mesmo tamanho (não "pulam" conforme o conteúdo):
+   o conteúdo rola por dentro e os botões de baixo ficam sempre no mesmo lugar. */
+dialog.ficha {
+  width: min(960px, calc(100% - 32px));
+  height: min(880px, calc(100dvh - 32px));
+  max-height: none;
+  overflow-y: auto; overscroll-behavior: contain;
+}
+dialog.ficha[open] { display: flex; flex-direction: column; }
+dialog.ficha[open] > * { flex-shrink: 0; }
+dialog.ficha .ficha-rodape {
+  margin-top: auto; position: sticky; bottom: 0; z-index: 3; background: var(--papel);
+}
+@media (max-width: 759px) {
+  dialog.ficha { width: 100%; height: 92dvh; }
+}
+/* o conteúdo fica num div interno: ele ocupa a altura toda para o rodapé ir ao fundo */
+#colecaoConteudo, #fichaConteudo { flex: 1 0 auto; display: flex; flex-direction: column; position: relative; }
+#colecaoConteudo > *, #fichaConteudo > * { flex-shrink: 0; }

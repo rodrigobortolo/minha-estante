@@ -5,3 +5,4 @@ minha-estante-*.csv
 .DS_Store
 Thumbs.db
 .vscode/
+Claude outputs/
