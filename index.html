@@ -46,15 +46,22 @@
     <button class="btn principal so-computador" id="btnNovo">+ Adicionar</button>
     <button class="btn so-computador" id="btnEscanear" title="Cadastrar lendo o código de barras">📷 Escanear</button>
     <button class="btn-icone" id="btnInstalar" hidden title="Instalar como app" aria-label="Instalar como app">📲</button>
+    <!-- só aparece quando algo precisa de atenção: sem internet, erro ou mudanças esperando envio -->
     <button class="btn-icone btn-conta" id="btnConta" hidden title="Conta e sincronização">☁️</button>
-    <button class="btn-icone btn-sair" id="btnSair" hidden title="Sair da conta, travar ou trocar o PIN">Sair</button>
     <!-- menu ⋯: <details> abre e fecha sozinho -->
     <details class="menu" id="menuDados">
       <summary class="btn-icone" aria-label="Mais opções" title="Mais opções">⋯</summary>
       <div class="menu-lista">
+        <button type="button" id="btnContaMenu" hidden>☁️ Sincronização</button>
+        <button type="button" id="btnSair" hidden>🚪 Sair, PIN e senha</button>
+        <hr>
+        <button type="button" id="btnNovaColecao">🗂️ Nova coleção</button>
+        <button type="button" id="btnMapa">🔢 Mapa das coleções</button>
+        <button type="button" id="btnFaltantes" class="so-celular">✅ Volumes que faltam</button>
+        <hr>
         <button type="button" id="btnSelecionar" aria-pressed="false">☑️ Selecionar vários</button>
         <button type="button" id="btnCompletar" title="Procura online o que falta (capa, autor, editora, ano, páginas, gêneros). Nunca apaga o que você digitou.">🌐 Completar dados online</button>
-        <button type="button" id="btnArrumar">🧹 Arrumar a estante</button>
+        <button type="button" id="btnArrumar">🧹 Arrumar a estante <small id="contaArrumar"></small></button>
         <button type="button" id="btnCapas">🖼️ Procurar capas que faltam</button>
         <button type="button" id="btnCapasPasta" title="Usa as imagens da pasta img do site (publicadas junto no GitHub)">📁 Capas da pasta img</button>
         <hr>
@@ -83,12 +90,12 @@
 
 <!-- NAVEGAÇÃO: abas no computador, barra embaixo no celular -->
 <nav class="abas" role="tablist" aria-label="Seções">
-  <button class="aba ativa" data-visao="inicio" role="tab"><span class="aba-icone" aria-hidden="true">🏠</span>Início</button>
-  <button class="aba" data-visao="itens" role="tab"><span class="aba-icone" aria-hidden="true">📚</span>Estante</button>
-  <button class="aba so-celular" data-acao="escanear" aria-label="Escanear código de barras"><span class="aba-icone" aria-hidden="true">📷</span>Escanear</button>
-  <button class="aba" data-visao="series" role="tab"><span class="aba-icone" aria-hidden="true">🗂️</span>Coleções</button>
-  <button class="aba so-computador" data-visao="faltantes" role="tab"><span class="aba-icone" aria-hidden="true">✅</span>Faltantes</button>
-  <button class="aba" data-visao="stats" role="tab"><span class="aba-icone" aria-hidden="true">📊</span>Números</button>
+  <button class="aba ativa" data-visao="inicio" role="tab"><svg class="aba-icone" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11l9-8 9 8M5 10v10h14V10"/></svg>Início</button>
+  <button class="aba" data-visao="itens" role="tab"><svg class="aba-icone" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4v16M10 4v16M14 5l5 15M3 20h18"/></svg>Estante</button>
+  <button class="aba so-celular" data-acao="escanear" aria-label="Escanear código de barras"><svg class="aba-icone" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8V4h4M16 4h4v4M20 16v4h-4M8 20H4v-4M8 9v6M12 9v6M16 9v6"/></svg>Escanear</button>
+  <button class="aba" data-visao="series" role="tab"><svg class="aba-icone" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z"/></svg>Coleções</button>
+  <button class="aba so-computador" data-visao="faltantes" role="tab">Faltantes</button>
+  <button class="aba" data-visao="stats" role="tab"><svg class="aba-icone" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20v-7M12 20V5M19 20v-11"/></svg>Números</button>
 </nav>
 
 <!-- botão + flutuante (celular) -->

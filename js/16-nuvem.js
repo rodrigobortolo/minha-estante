@@ -167,15 +167,17 @@ const bancoNuvem = {
   },
 };
 
-/* ---- Botão ☁️ no topo: mostra o estado ---- */
+/* ---- Estado da nuvem ----
+   Fica no menu ⋯. O botão no topo só aparece quando algo precisa de atenção
+   (sem internet, erro ou mudanças esperando envio). */
 function mudarEstado(estado) {
   estadoNuvem = estado;
   atualizarBotaoConta();
 }
 function atualizarBotaoConta() {
   const botao = $("btnConta");
+  $("btnContaMenu").hidden = !nuvemConfigurada();
   if (!nuvemConfigurada()) { botao.hidden = true; return; }
-  botao.hidden = false;
   const pendentes = lerPendentes().length;
   // no celular aparece só o ícone (o texto fica em .so-largo)
   const [icone, texto] = !usuario ? ["☁️", "Nuvem"]
@@ -183,6 +185,8 @@ function atualizarBotaoConta() {
     : pendentes ? [`⏳ ${pendentes}`, `pendente${pendentes > 1 ? "s" : ""}`]
     : estadoNuvem === "offline" ? ["📴", "Offline"]
     : estadoNuvem === "erro" ? ["⚠️", "Nuvem"] : ["☁️", "Sincronizado"];
+  botao.hidden = !usuario || !(pendentes || estadoNuvem === "offline" || estadoNuvem === "erro");
+  $("btnContaMenu").textContent = `${icone} ${texto}`;
   botao.innerHTML = `${icone} <span class="so-largo">${texto}</span>`;
   botao.setAttribute("aria-label", `Sincronização: ${icone.replace(/[^0-9]/g, "")} ${texto}`);
   botao.title = usuario ? `Conectado como ${usuario.email}` : "Sem conexão com a nuvem";
@@ -302,7 +306,8 @@ $("conta").addEventListener("click", async (e) => {
 });
 
 $("btnConta").addEventListener("click", () => abrirConta());
-$("btnSair").addEventListener("click", () => Acesso.menu());
+$("btnContaMenu").addEventListener("click", () => { fecharMenu(); abrirConta(); });
+$("btnSair").addEventListener("click", () => { fecharMenu(); Acesso.menu(); });
 
 // A tela de abertura chama antes de sair: tenta enviar o que está na fila
 async function enviarAntesDeSair() {

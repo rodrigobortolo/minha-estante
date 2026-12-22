@@ -10,7 +10,8 @@ Projeto de estudo.
 
 Sem a nuvem configurada, os dados ficam salvos **no navegador** (IndexedDB): cada navegador tem a sua estante.
 Com a **nuvem (Supabase)**, o app abre na tela de e-mail e senha (só na primeira vez em cada aparelho) e depois pede
-um **PIN de 4 números**. O botão **Sair**, no cabeçalho, sai da conta, trava ou troca o PIN e a senha.
+um **PIN de 4 números**. **⋯ → Sair, PIN e senha** sai da conta, trava ou troca o PIN e a senha. O estado da sincronização também fica no menu ⋯;
+no cabeçalho ele só aparece sem internet, com erro ou com mudanças esperando envio.
 
 ## Perfis
 
@@ -69,7 +70,9 @@ o app consulta sem ela automaticamente.
 - **Próximo lançamento** de cada coleção, com lembrete no dia
 - **Capas pela Amazon**: quando nenhuma base tem a capa, o app tenta a imagem da Amazon pelo ISBN
 - **Editora pelo ISBN**: sugere editora e tipo pelo começo do ISBN, comparando com os seus itens
-- **Página inicial**: atalhos, números da estante, lendo agora, lançamentos, coleções quase completas e últimos adicionados
+- **Página inicial** com as capas em destaque: a leitura atual (salva a página ali mesmo; pede o total quando falta) e as outras
+  em andamento, lançamentos, coleções em que falta só um volume (com a capa dele em preto e branco), sorteio do que ler depois
+  (avulsos e o próximo volume de cada coleção), leituras e meta do ano, compras por mês e o que chegou por último, junto por coleção
 - **Relatório de capas**: mostra quais capas foram encontradas e de onde (com Desfazer e "Ver os sem capa")
 - **Versão do site** no menu ⋯ e na página inicial, com "Buscar versão nova"
 - **Arrumar a estante** (menu ⋯ ou página inicial): acha repetidos, volumes fora da coleção, nomes diferentes,
