@@ -28,7 +28,7 @@ $("btnAtualizarApp").addEventListener("click", async () => {
   try {
     const registro = await navigator.serviceWorker?.getRegistration();
     await registro?.update();
-    if (window.caches) for (const nome of await caches.keys()) await caches.delete(nome);
+    if (window.caches) for (const nome of await caches.keys()) if (nome.startsWith("estante-")) await caches.delete(nome);   // só as deste app
   } catch (erro) { console.warn(erro); }
   location.reload();
 });

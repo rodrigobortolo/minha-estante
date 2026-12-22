@@ -9,7 +9,7 @@
    e o site continua abrindo offline.
    Ao mudar a lista de arquivos, aumente o número da VERSAO.
 ------------------------------------------------------------------ */
-const VERSAO = "estante-v31";
+const VERSAO = "estante-v32";
 const ARQUIVOS = [
   "./",
   "index.html",
@@ -57,10 +57,11 @@ self.addEventListener("install", (evento) => {
 });
 
 // 2. Ativação: apaga as cópias de versões antigas
+//    (só as DESTE app: o endereço github.io é dividido com os outros)
 self.addEventListener("activate", (evento) => {
   evento.waitUntil(
     caches.keys()
-      .then(nomes => Promise.all(nomes.filter(n => n !== VERSAO).map(n => caches.delete(n))))
+      .then(nomes => Promise.all(nomes.filter(n => n.startsWith("estante-") && n !== VERSAO).map(n => caches.delete(n))))
       .then(() => self.clients.claim())
   );
 });
