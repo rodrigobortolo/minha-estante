@@ -6,8 +6,8 @@ let filtroTipo = "";       // "" = todos
 let editandoId = null;     // id do item em edição (null = novo)
 let capaAtual = "";        // imagem da capa em texto (data URL)
 // Versão do site: aumente a cada atualização (aparece no menu ⋯ e na página inicial)
-const VERSAO_APP = "1.35";
-const DATA_VERSAO = "14/12/2026";
+const VERSAO_APP = "1.36";
+const DATA_VERSAO = "22/12/2026";
 
 // Campos de colecionador
 const NOMES_ESTADO = { lacrado: "Lacrado", novo: "Novo", otimo: "Ótimo", bom: "Bom", regular: "Regular", danificado: "Danificado" };
@@ -71,7 +71,7 @@ function escapar(texto) {
 function avisar(msg, botao) {
   const el = $("aviso");
   // com uma janela aberta, o resto da página fica bloqueado: o aviso vai para dentro dela
-  const janela = [...document.querySelectorAll("dialog[open]")].pop() || document.body;
+  const janela = [...document.querySelectorAll("dialog[open]:not(#acesso)")].pop() || document.body;
   if (el.parentElement !== janela) janela.append(el);
   el.textContent = msg;
   if (botao) {

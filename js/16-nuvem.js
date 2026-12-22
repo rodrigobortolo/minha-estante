@@ -1,7 +1,8 @@
 /* -----------------------------------------------------------------
    PARTE S — NUVEM (Supabase): login e a mesma estante em todo aparelho
    Como funciona:
-   • Sem login: tudo como antes, só neste aparelho (IndexedDB).
+   • Quem pede e-mail, senha e PIN é a tela de abertura (00-acesso.js),
+     igual nos três apps. Este arquivo cuida só dos dados.
    • Com login: o banco passa a ser o "bancoNuvem", que tem as MESMAS
      funções dos outros (listar, salvar, apagar) — lembra da "interface"
      da PARTE A? Por isso o resto do site nem percebe a troca.
@@ -29,6 +30,7 @@ function gravarPendentes(lista) { gravarPref("pendentes-nuvem", JSON.stringify(l
 function adicionarPendente(id, apagar = false) {
   const lista = lerPendentes().filter(p => p.id !== id);
   lista.push({ id, apagar });
+  gravarPref("pendentes-dono", usuario?.id || "");
   gravarPendentes(lista);
 }
 
@@ -175,13 +177,15 @@ function atualizarBotaoConta() {
   if (!nuvemConfigurada()) { botao.hidden = true; return; }
   botao.hidden = false;
   const pendentes = lerPendentes().length;
-  if (!usuario) botao.textContent = "☁️ Entrar";
-  else if (estadoNuvem === "sincronizando") botao.textContent = "⏳ Sincronizando…";
-  else if (pendentes) botao.textContent = `⏳ ${pendentes} pendente${pendentes > 1 ? "s" : ""}`;
-  else if (estadoNuvem === "offline") botao.textContent = "📴 Offline";
-  else if (estadoNuvem === "erro") botao.textContent = "⚠️ Nuvem";
-  else botao.textContent = "☁️ Sincronizado";
-  botao.title = usuario ? `Conectado como ${usuario.email}` : "Entrar para sincronizar seus aparelhos";
+  // no celular aparece só o ícone (o texto fica em .so-largo)
+  const [icone, texto] = !usuario ? ["☁️", "Nuvem"]
+    : estadoNuvem === "sincronizando" ? ["⏳", "Sincronizando…"]
+    : pendentes ? [`⏳ ${pendentes}`, `pendente${pendentes > 1 ? "s" : ""}`]
+    : estadoNuvem === "offline" ? ["📴", "Offline"]
+    : estadoNuvem === "erro" ? ["⚠️", "Nuvem"] : ["☁️", "Sincronizado"];
+  botao.innerHTML = `${icone} <span class="so-largo">${texto}</span>`;
+  botao.setAttribute("aria-label", `Sincronização: ${icone.replace(/[^0-9]/g, "")} ${texto}`);
+  botao.title = usuario ? `Conectado como ${usuario.email}` : "Sem conexão com a nuvem";
   if ($("conta").open) desenharConta();
 }
 
@@ -189,30 +193,32 @@ function atualizarBotaoConta() {
 async function entrarNaNuvem(user) {
   if (usuario && usuario.id === user.id) return;   // já estava dentro
   usuario = user;
+  // mudanças que ficaram na fila de OUTRA conta não vão para esta
+  const dono = lerPref("pendentes-dono");
+  if (dono && dono !== user.id) gravarPendentes([]);
+  bd = comPerfil(bancoNuvem);      // já a partir daqui, o que mudar vai para a nuvem ou para a fila
   mudarEstado("sincronizando");
   try {
     await enviarPendentes();
     const naNuvem = await buscarTudoNaNuvem();
     const ids = new Set(naNuvem.map(i => i.id));
-    const soAqui = (await bdLocal.listar()).filter(i => !ids.has(i.id));
+    const soAqui = (await bdLocal.listar()).filter(i => !ids.has(i.id) && !gravadosAqui.has(i.id));
     if (soAqui.length) {
       // Este aparelho tem itens que a conta não tem: perguntamos o que fazer
-      bd = bdLocal;
+      bd = comPerfil(bdLocal);
       perguntarMigracao(soAqui, naNuvem.length);
       return;
     }
   } catch (erro) {
     console.warn(erro);
   }
-  bd = bancoNuvem;
+  bd = comPerfil(bancoNuvem);
   await recarregar();
-  avisar(`☁️ Conectado como ${user.email}`);
 }
 
 async function sairDaNuvem() {
   usuario = null;
-  bd = bdLocal;               // volta a usar só o aparelho (a cópia continua aqui)
-  gravarPendentes([]);
+  bd = comPerfil(bdLocal);    // volta a usar só o aparelho (a cópia e a fila de pendentes continuam aqui)
   mudarEstado("");
   await recarregar();
 }
@@ -253,7 +259,7 @@ async function resolverMigracao(escolha) {
   }
   delete $("conta").dataset.migrar;
   $("conta").close();
-  bd = bancoNuvem;
+  bd = comPerfil(bancoNuvem);
   await recarregar();
 }
 
@@ -261,73 +267,28 @@ async function resolverMigracao(escolha) {
 function desenharConta(mensagem = "") {
   if ($("conta").dataset.migrar) return;     // a pergunta de migração tem prioridade
   const msg = mensagem ? `<p class="conta-msg">${mensagem}</p>` : "";
-  if (usuario) {
-    const pendentes = lerPendentes().length;
-    const quando = ultimaSincronizacao ? new Date(ultimaSincronizacao).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" }) : "—";
-    const textos = { ok: "☁️ Tudo sincronizado", sincronizando: "⏳ Sincronizando…", offline: "📴 Sem internet: usando a cópia deste aparelho",
-      erro: "⚠️ A nuvem não respondeu. Suas mudanças estão guardadas aqui e serão enviadas depois." };
-    $("contaConteudo").innerHTML = `
-      <div class="conta-corpo">
-        ${msg}
-        <p>Conectado como <b>${escapar(usuario.email)}</b></p>
-        <p>${textos[estadoNuvem] || ""}${pendentes ? ` · ${pendentes} mudança${pendentes > 1 ? "s" : ""} esperando envio` : ""}</p>
-        <p class="dica">Última sincronização: ${quando} · ${itens.length} itens na estante.</p>
-        <div class="conta-botoes">
-          <button type="button" class="btn principal" data-conta="sincronizar">↻ Sincronizar agora</button>
-          <button type="button" class="btn" data-conta="sair">Sair</button>
-        </div>
-        <p class="dica">Ao sair, uma cópia da estante continua neste aparelho.</p>
-      </div>`;
-    return;
-  }
+  const pendentes = lerPendentes().length;
+  const quando = ultimaSincronizacao ? new Date(ultimaSincronizacao).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" }) : "—";
+  const textos = { ok: "☁️ Tudo sincronizado", sincronizando: "⏳ Sincronizando…", offline: "📴 Sem internet: usando a cópia deste aparelho",
+    erro: "⚠️ A nuvem não respondeu. Suas mudanças estão guardadas aqui e serão enviadas depois." };
   $("contaConteudo").innerHTML = `
-    <form class="conta-corpo" id="formConta">
+    <div class="conta-corpo">
       ${msg}
-      <p>Entre para ter <b>a mesma estante</b> no computador, no notebook e no celular.</p>
-      <label>E-mail <input name="email" type="email" required autocomplete="email" placeholder="voce@exemplo.com"></label>
-      <label>Senha <input name="senha" type="password" minlength="6" autocomplete="current-password" placeholder="mínimo 6 caracteres"></label>
+      ${usuario ? `<p>Conectado como <b>${escapar(usuario.email)}</b></p>` : "<p>Sem conexão com a nuvem. Você está vendo a cópia deste aparelho.</p>"}
+      <p>${textos[estadoNuvem] || ""}${pendentes ? ` · ${pendentes} mudança${pendentes > 1 ? "s" : ""} esperando envio` : ""}</p>
+      <p class="dica">Última sincronização: ${quando} · ${itens.length} itens no perfil ${escapar(nomeDoPerfil())}.</p>
       <div class="conta-botoes">
-        <button type="submit" class="btn principal" data-conta="entrar">Entrar</button>
-        <button type="button" class="btn" data-conta="criar">Criar conta</button>
-        <button type="button" class="link" data-conta="esqueci">Esqueci a senha</button>
+        <button type="button" class="btn principal" data-conta="sincronizar">↻ Sincronizar agora</button>
+        <button type="button" class="btn" data-conta="sair">Sair, PIN e senha</button>
+        <button type="button" class="btn" data-conta="fechar">Fechar</button>
       </div>
-      <p class="dica">Seus livros ficam numa conta só sua. Ninguém mais consegue ver.</p>
-    </form>
-    <div class="rodape-form"><button type="button" class="btn" data-conta="fechar">Fechar</button></div>`;
+    </div>`;
 }
 
 function abrirConta(mensagem = "") {
-  // guarda o que já foi digitado, para não sumir ao redesenhar a janela
-  const antes = $("formConta")?.elements;
-  const email = antes?.email.value || "", senha = antes?.senha.value || "";
   desenharConta(mensagem);
-  const depois = $("formConta")?.elements;
-  if (depois) { depois.email.value = email; depois.senha.value = senha; }
   if (!$("conta").open) $("conta").showModal();
 }
-
-// Mensagens de erro do Supabase em português
-function traduzirErro(erro) {
-  const m = (erro && erro.message || "").toLowerCase();
-  if (m.includes("invalid login")) return "E-mail ou senha incorretos.";
-  if (m.includes("email not confirmed")) return "Confirme o seu e-mail primeiro (veja a caixa de entrada e o spam).";
-  if (m.includes("already registered") || m.includes("already been registered")) return "Esse e-mail já tem conta. Use Entrar.";
-  if (m.includes("password")) return "A senha precisa ter pelo menos 6 caracteres.";
-  if (m.includes("rate limit")) return "Muitas tentativas. Espere um pouco e tente de novo.";
-  if (m.includes("fetch") || m.includes("network")) return "Sem conexão com a nuvem. Verifique a internet.";
-  return "Não deu certo: " + (erro && erro.message || "erro desconhecido");
-}
-
-const enderecoDoSite = () => location.origin + location.pathname;
-
-$("conta").addEventListener("submit", async (e) => {
-  e.preventDefault();
-  const f = e.target.elements;
-  if (!f.senha.value) return abrirConta("Digite a senha.");
-  const { error } = await nuvem.auth.signInWithPassword({ email: f.email.value.trim(), password: f.senha.value });
-  if (error) return abrirConta(traduzirErro(error));
-  $("conta").close();      // o onAuthStateChange cuida do resto
-});
 
 $("conta").addEventListener("click", async (e) => {
   if (e.target === $("conta")) return $("conta").close();
@@ -335,71 +296,49 @@ $("conta").addEventListener("click", async (e) => {
   if (migrar) return resolverMigracao(migrar);
 
   const acao = e.target.closest("[data-conta]")?.dataset.conta;
-  if (!acao || acao === "entrar") return;
-  const form = $("formConta");
-  const email = form ? form.elements.email.value.trim() : "";
-  const senha = form ? form.elements.senha.value : "";
-
   if (acao === "fechar") $("conta").close();
-  if (acao === "criar") {
-    if (!email || senha.length < 6) return abrirConta("Para criar a conta, digite o e-mail e uma senha com pelo menos 6 caracteres.");
-    const { data, error } = await nuvem.auth.signUp({ email, password: senha, options: { emailRedirectTo: enderecoDoSite() } });
-    if (error) return abrirConta(traduzirErro(error));
-    if (!data.session) return abrirConta(`📧 Conta criada! Enviamos um e-mail para <b>${escapar(email)}</b>. Clique no link de confirmação e depois entre aqui.`);
-    $("conta").close();
-  }
-  if (acao === "esqueci") {
-    if (!email) return abrirConta("Digite o seu e-mail e clique de novo em \"Esqueci a senha\".");
-    const { error } = await nuvem.auth.resetPasswordForEmail(email, { redirectTo: enderecoDoSite() });
-    abrirConta(error ? traduzirErro(error) : "📧 Se esse e-mail tiver conta, você vai receber um link para criar uma senha nova.");
-  }
   if (acao === "sincronizar") { await recarregar(); desenharConta(); }
-  if (acao === "sair") {
-    await nuvem.auth.signOut();
-    $("conta").close();
-  }
+  if (acao === "sair") { $("conta").close(); Acesso.menu(); }
 });
 
-// Veio do link "esqueci a senha": pede a senha nova
-function pedirNovaSenha() {
-  $("contaConteudo").innerHTML = `
-    <form class="conta-corpo" id="formNovaSenha">
-      <p><b>Crie uma senha nova</b></p>
-      <label>Nova senha <input name="nova" type="password" minlength="6" required autocomplete="new-password"></label>
-      <div class="conta-botoes"><button type="submit" class="btn principal">Salvar senha</button></div>
-    </form>`;
-  if (!$("conta").open) $("conta").showModal();
-  $("formNovaSenha").addEventListener("submit", async (e) => {
-    e.preventDefault();
-    e.stopPropagation();
-    const { error } = await nuvem.auth.updateUser({ password: e.target.elements.nova.value });
-    if (error) return avisar(traduzirErro(error));
-    $("conta").close();
-    avisar("Senha trocada!");
-  }, { once: true });
+$("btnConta").addEventListener("click", () => abrirConta());
+$("btnSair").addEventListener("click", () => Acesso.menu());
+
+// A tela de abertura chama antes de sair: tenta enviar o que está na fila
+async function enviarAntesDeSair() {
+  if (usuario && lerPendentes().length) await naFila(enviarPendentes);
 }
 
-$("btnConta").addEventListener("click", () => abrirConta());
+// A conta guardada neste aparelho (o Supabase anota em sb-<projeto>-auth-token)
+function usuarioGuardado() {
+  try { return JSON.parse(localStorage.getItem(`sb-${new URL(NUVEM_CONFIG.url).hostname.split(".")[0]}-auth-token`))?.user || null; }
+  catch { return null; }
+}
 
 /* ---- Começo: liga a nuvem depois que o site local carregou ---- */
 async function iniciarNuvem() {
   if (!nuvemConfigurada()) return atualizarBotaoConta();
-  bdLocal = bd;
+  $("btnSair").hidden = false;
+  bdLocal = bd.bruto;
   atualizarBotaoConta();
   try {
     await carregarScript("js/vendor/supabase.js");
   } catch {
+    Acesso.falhou("Sem internet para entrar neste aparelho.");
     return mudarEstado("offline");
   }
   nuvem = supabase.createClient(NUVEM_CONFIG.url, NUVEM_CONFIG.chave);
+  Acesso.ligar(nuvem);
+  // Já tem conta neste aparelho: começa por ela sem esperar. Sem internet, as mudanças ficam na fila
+  const guardado = usuarioGuardado();
+  if (guardado) entrarNaNuvem(guardado);
 
   // Avisa a cada entrada/saída. (setTimeout: o Supabase pede para não
   // chamar outras funções dele de dentro deste aviso.)
   nuvem.auth.onAuthStateChange((evento, sessao) => {
     setTimeout(() => {
-      if (evento === "PASSWORD_RECOVERY") return pedirNovaSenha();
-      if (sessao && sessao.user) entrarNaNuvem(sessao.user);
-      else if (evento === "SIGNED_OUT" || (evento === "INITIAL_SESSION" && usuario)) sairDaNuvem();
+      if (sessao && sessao.user) return entrarNaNuvem(sessao.user);
+      if (evento === "SIGNED_OUT") sairDaNuvem();
       else atualizarBotaoConta();
     }, 0);
   });

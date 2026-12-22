@@ -4,7 +4,7 @@
 /* Paletas (cores): "auto" segue o sistema (clara de dia, escura à noite).
    Trocar de paleta = mudar o atributo data-paleta do <html>; o CSS faz o resto. */
 const PALETAS = { auto: "Automático", clara: "Clara", escura: "Escura", gibi: "Gibi" };
-const COR_BARRA = { clara: "#f7f7f5", escura: "#16171b", gibi: "#faf6ee" };   // cor da barra do celular
+const COR_BARRA = { clara: "#0670b8", escura: "#0a4f86", gibi: "#faf6ee" };   // cor da barra do celular
 
 function aplicarTema() {
   let tema = lerPref("tema") || "auto";
@@ -34,6 +34,9 @@ $("agrupar").addEventListener("change", (e) => {
   gravarPref("agrupar", agrupar ? "1" : "0");
   desenhar();
 });
+
+// As abas do computador ficam presas logo abaixo do cabeçalho, que muda de altura
+new ResizeObserver(([topo]) => document.documentElement.style.setProperty("--topo-altura", topo.target.offsetHeight + "px")).observe(document.querySelector(".topo"));
 
 // Atalhos: só funcionam fora de campos de texto e sem janela aberta
 const ATALHOS = {

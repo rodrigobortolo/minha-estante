@@ -6,7 +6,7 @@
 <title>Minha Estante</title>
 <!-- App instalável (PWA): nome, ícones e cor do app -->
 <link rel="manifest" href="manifest.webmanifest">
-<meta name="theme-color" content="#ffd23f">
+<meta name="theme-color" content="#0670b8">
 <link rel="icon" href="icones/favicon-32.png" sizes="32x32">
 <link rel="apple-touch-icon" href="icones/apple-touch-icon.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -32,7 +32,10 @@
 <body>
 <!-- =================== ESTRUTURA DA PÁGINA (HTML) =================== -->
 <header class="topo">
-  <h1 class="logo"><button type="button" id="logoInicio" title="Página inicial">Minha estante</button></h1>
+  <div class="marca-topo">
+    <h1 class="logo"><button type="button" id="logoInicio" title="Página inicial">Minha Estante</button> <small id="versaoTopo" title="Versão do app"></small></h1>
+    <button type="button" class="perfil-botao" id="perfilBotao" title="Trocar de perfil">📚 <span id="perfilNome">Principal</span> ▾</button>
+  </div>
   <!-- busca: sempre visível no computador; no celular abre pelo botão 🔍 -->
   <div class="busca-topo" id="buscaTopo">
     <span class="icone-busca" aria-hidden="true">🔍</span>
@@ -43,7 +46,8 @@
     <button class="btn principal so-computador" id="btnNovo">+ Adicionar</button>
     <button class="btn so-computador" id="btnEscanear" title="Cadastrar lendo o código de barras">📷 Escanear</button>
     <button class="btn-icone" id="btnInstalar" hidden title="Instalar como app" aria-label="Instalar como app">📲</button>
-    <button class="btn-icone btn-conta" id="btnConta" hidden title="Conta e sincronização">☁️ Entrar</button>
+    <button class="btn-icone btn-conta" id="btnConta" hidden title="Conta e sincronização">☁️</button>
+    <button class="btn-icone btn-sair" id="btnSair" hidden title="Sair da conta, travar ou trocar o PIN">Sair</button>
     <!-- menu ⋯: <details> abre e fecha sozinho -->
     <details class="menu" id="menuDados">
       <summary class="btn-icone" aria-label="Mais opções" title="Mais opções">⋯</summary>
@@ -529,7 +533,13 @@
   </div>
 </dialog>
 
-<!-- CONTA NA NUVEM: entrar, criar conta, sincronizar, sair -->
+<!-- PERFIS: cada um é uma estante separada -->
+<dialog id="perfis" class="conta" aria-labelledby="perfisTitulo">
+  <h2 id="perfisTitulo">📚 Perfis</h2>
+  <div id="perfisConteudo" class="conta-corpo"></div>
+</dialog>
+
+<!-- CONTA NA NUVEM: sincronizar e sair (e-mail, senha e PIN: js/00-acesso.js) -->
 <dialog id="conta" class="conta" aria-labelledby="contaTitulo">
   <h2 id="contaTitulo">☁️ Minha conta</h2>
   <div id="contaConteudo"></div>
@@ -541,8 +551,11 @@
      Cada arquivo cuida de uma parte. A ORDEM IMPORTA: um arquivo pode usar
      o que foi criado nos anteriores. "defer" = roda depois que o HTML carregar. -->
 <script src="js/00-config.js" defer></script>
+<script src="js/00-acesso.js" defer></script>
+<script src="js/00-entrada.js" defer></script>
 <script src="js/01-banco.js" defer></script>
 <script src="js/02-estado.js" defer></script>
+<script src="js/02-perfis.js" defer></script>
 <script src="js/03-grade.js" defer></script>
 <script src="js/04-colecao-faltantes.js" defer></script>
 <script src="js/05-filtros-alertas.js" defer></script>

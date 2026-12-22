@@ -48,6 +48,9 @@ $("arquivoImportar").addEventListener("change", async (e) => {
     for (const item of lista) {
       if (item && item.id && item.titulo && TIPOS[item.tipo]) {
         item.capa = capaSegura(item.capa);   // segurança: só imagens válidas
+        // o backup entra no perfil aberto; se o mesmo item já existe em OUTRO perfil, vira uma cópia (não tira de lá)
+        delete item.perfil;
+        if ((perfilDoItem.get(item.id) || perfilAtual) !== perfilAtual) item.id = novoId();
         await bd.salvar(item);   // mesmo id = atualiza; id novo = adiciona
         qtd++;
       }
@@ -356,7 +359,7 @@ async function exportarExcel(lista = itens, nome = `minha-estante-${hojeISO()}.x
   // aparência do cabeçalho
   const cab = ws.getRow(1);
   cab.font = { bold: true, color: { argb: "FFFFFFFF" } };
-  cab.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FF534AB7" } };
+  cab.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FF0670B8" } };
   cab.height = 22;
   ws.getColumn("id").font = { color: { argb: "FF9B9A94" } };
   ws.getColumn("isbn").numFmt = "@";                  // ISBN sempre como texto

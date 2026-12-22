@@ -48,7 +48,7 @@ async function desenharRetrospectiva(ano) {
 
   // fundo
   const fundo = ctx.createLinearGradient(0, 0, W, H);
-  fundo.addColorStop(0, "#17132e"); fundo.addColorStop(0.55, "#2b2366"); fundo.addColorStop(1, "#534ab7");
+  fundo.addColorStop(0, "#062b40"); fundo.addColorStop(0.55, "#05589a"); fundo.addColorStop(1, "#07877f");
   ctx.fillStyle = fundo; ctx.fillRect(0, 0, W, H);
   ctx.fillStyle = "rgba(255,255,255,0.05)";
   ctx.beginPath(); ctx.arc(W - 60, 260, 300, 0, Math.PI * 2); ctx.fill();

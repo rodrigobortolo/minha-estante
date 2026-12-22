@@ -130,4 +130,5 @@ $("grade").addEventListener("click", (e) => {
 $("logoInicio").addEventListener("click", () => { mudarVisao("inicio"); window.scrollTo(0, 0); });
 
 // versão no menu ⋯
+$("versaoTopo").textContent = "v" + VERSAO_APP;
 $("versaoApp").textContent = `${VERSAO_APP} (${DATA_VERSAO})`;

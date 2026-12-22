@@ -92,13 +92,15 @@ let anoStats = new Date().getFullYear();
 
 // Meta de leitura fica no localStorage (uma por ano). Se não der, fica na memória.
 const metas = {};
+// cada perfil tem a sua meta (a do principal continua com o nome antigo)
+const chaveMeta = (ano) => "minha-estante-meta-" + ano + (perfilAtual === PERFIL_PRINCIPAL ? "" : "-" + perfilAtual);
 function lerMeta(ano) {
-  try { return Number(localStorage.getItem("minha-estante-meta-" + ano)) || metas[ano] || 0; }
-  catch { return metas[ano] || 0; }
+  try { return Number(localStorage.getItem(chaveMeta(ano))) || metas[chaveMeta(ano)] || 0; }
+  catch { return metas[chaveMeta(ano)] || 0; }
 }
 function gravarMeta(ano, valor) {
-  metas[ano] = valor;
-  try { localStorage.setItem("minha-estante-meta-" + ano, valor); } catch {}
+  metas[chaveMeta(ano)] = valor;
+  try { localStorage.setItem(chaveMeta(ano), valor); } catch {}
 }
 
 // Conta quantas vezes cada valor aparece: ["a","b","a"] → [["a",2],["b",1]]

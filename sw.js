@@ -9,15 +9,18 @@
    e o site continua abrindo offline.
    Ao mudar a lista de arquivos, aumente o número da VERSAO.
 ------------------------------------------------------------------ */
-const VERSAO = "estante-v30";
+const VERSAO = "estante-v31";
 const ARQUIVOS = [
   "./",
   "index.html",
   "manifest.webmanifest",
   "css/estilo.css",
   "js/00-config.js",
+  "js/00-acesso.js",
+  "js/00-entrada.js",
   "js/01-banco.js",
   "js/02-estado.js",
+  "js/02-perfis.js",
   "js/03-grade.js",
   "js/04-colecao-faltantes.js",
   "js/05-filtros-alertas.js",

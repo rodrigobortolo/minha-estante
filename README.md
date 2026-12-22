@@ -8,8 +8,14 @@ Projeto de estudo.
 - **No computador:** dê dois cliques em `index.html`.
 - **Na internet:** publicado pelo GitHub Pages (veja abaixo).
 
-Sem login, os dados ficam salvos **no navegador** (IndexedDB): cada navegador tem a sua estante.
-Com a **nuvem (Supabase)** configurada, o botão **☁️ Entrar** deixa a mesma estante em todos os aparelhos.
+Sem a nuvem configurada, os dados ficam salvos **no navegador** (IndexedDB): cada navegador tem a sua estante.
+Com a **nuvem (Supabase)**, o app abre na tela de e-mail e senha (só na primeira vez em cada aparelho) e depois pede
+um **PIN de 4 números**. O botão **Sair**, no cabeçalho, sai da conta, trava ou troca o PIN e a senha.
+
+## Perfis
+
+O botão **📚**, embaixo do nome, troca de perfil. Cada perfil é uma estante separada. Tudo fica na mesma tabela:
+cada item guarda o seu `perfil` (sem esse campo = principal) e o nome do perfil é uma linha com id `perfil~…`.
 
 ## Nuvem (Supabase)
 
@@ -129,7 +135,10 @@ index.html                    estrutura da página
 css/estilo.css                aparência
 js/00-config.js               endereço e chave pública da nuvem (Supabase)
 js/01-banco.js                banco de dados (IndexedDB, localStorage ou memória)
+js/00-acesso.js               tela de abertura: senha, PIN e Sair (o mesmo arquivo nos três apps)
+js/00-entrada.js              nome e logo usados na tela de abertura
 js/02-estado.js               estado da tela, utilidades e avisos
+js/02-perfis.js               perfis: cada um é uma estante separada
 js/03-grade.js                grade de cards e coleções
 js/04-colecao-faltantes.js    painel da coleção e aba Faltantes
 js/05-filtros-alertas.js      filtros especiais e lembrete de backup
